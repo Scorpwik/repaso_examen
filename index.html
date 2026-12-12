@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Repaso ADM 2003 — Análisis de Datos | USFQ</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
+      startup: { typeset: true }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --ink: #241c16;
+      --muted: #5c5148;
+      --paper: #f6f0e6;
+      --card: #fffdf8;
+      --rule: #d9cbb8;
+      --crimson: #8f1d2c;
+      --crimson-dark: #6e1521;
+      --navy: #243447;
+      --ok: #1f6b3a;
+      --ok-bg: #e5f4ea;
+      --partial: #8a5a12;
+      --partial-bg: #f8eedc;
+      --bad: #9b1c1c;
+      --bad-bg: #f8e4e2;
+      --stata: #15202b;
+      --shadow: 0 10px 30px rgba(36, 28, 22, 0.08);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 400px at 10% -10%, #fbe7d4 0%, transparent 50%),
+        var(--paper);
+      font: 16px/1.55 "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+    }
+    a { color: var(--crimson); }
+    header.app {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(36, 52, 71, 0.96);
+      color: #f6f0e6;
+      backdrop-filter: blur(8px);
+      border-bottom: 3px solid var(--crimson);
+    }
+    .hdr {
+      max-width: 1120px; margin: 0 auto; padding: 0.7rem 1.1rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+    .brand strong { font-size: 1.05rem; letter-spacing: 0.02em; }
+    .brand span { font-size: 0.78rem; color: #d8cfc4; font-family: ui-sans-serif, system-ui, sans-serif; }
+    nav {
+      display: flex; flex-wrap: wrap; gap: 0.35rem;
+      font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.86rem;
+    }
+    nav button {
+      background: transparent; color: #f6f0e6; border: 1px solid transparent;
+      border-radius: 999px; padding: 0.35rem 0.75rem; cursor: pointer;
+    }
+    nav button:hover, nav button.active { background: #fff; color: var(--navy); }
+    main { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1.1rem 4rem; }
+    .panel {
+      background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 1.15rem 1.25rem;
+    }
+    h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+    h1 { font-size: 2rem; margin: 0 0 0.4rem; }
+    h2 { font-size: 1.4rem; margin: 0 0 0.75rem; color: var(--navy); }
+    h3 { font-size: 1.05rem; margin: 0 0 0.4rem; color: var(--crimson-dark); }
+    .lede { color: var(--muted); margin-top: 0; }
+    .row { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 1rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+    button.btn, .btn {
+      font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.9rem;
+      background: var(--crimson); color: white; border: 0; border-radius: 999px;
+      padding: 0.55rem 0.95rem; cursor: pointer;
+    }
+    button.btn.secondary { background: var(--navy); }
+    button.btn.ghost { background: transparent; color: var(--navy); border: 1px solid var(--rule); }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .progress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.65rem; }
+    .topic-card {
+      border: 1px solid var(--rule); border-radius: 12px; padding: 0.7rem 0.8rem; background: #fff;
+    }
+    .topic-card header { display: flex; justify-content: space-between; gap: 0.5rem; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.78rem; color: var(--muted); }
+    .bar { height: 8px; background: #efe6d8; border-radius: 99px; overflow: hidden; margin: 0.45rem 0; }
+    .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--crimson), #c45c3e); }
+    .theory-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; }
+    .theory-nav button {
+      font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.78rem;
+      border: 1px solid var(--rule); background: #fff; border-radius: 999px; padding: 0.3rem 0.65rem; cursor: pointer;
+    }
+    .theory-nav button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    article.tema { display: none; }
+    article.tema.visible { display: block; }
+    .cards { display: grid; gap: 0.7rem; }
+    .fact {
+      border-left: 4px solid var(--crimson); padding: 0.15rem 0 0.15rem 0.85rem;
+    }
+    code, .stata, textarea, input[type="text"] {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    code { background: #efe8dc; padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.88em; }
+    .stata {
+      background: var(--stata); color: #d5e8c8; padding: 0.85rem 1rem; border-radius: 10px;
+      overflow: auto; white-space: pre; font-size: 0.8rem; line-height: 1.35;
+    }
+    ul.errores { margin: 0.3rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+    .hidden { display: none !important; }
+    .exam-head { border-bottom: 2px solid var(--navy); padding-bottom: 0.8rem; margin-bottom: 1rem; }
+    .pregunta { border-top: 1px dashed var(--rule); padding: 1rem 0; }
+    .pregunta h3 { color: var(--navy); font-family: ui-sans-serif, system-ui, sans-serif; }
+    .hint { font-size: 0.88rem; color: var(--muted); }
+    textarea {
+      width: 100%; min-height: 90px; margin-top: 0.4rem; padding: 0.65rem;
+      border: 1px solid var(--rule); border-radius: 10px; background: #fff; color: var(--ink);
+      font-size: 0.92rem;
+    }
+    .badge {
+      display: inline-block; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem;
+      font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 0.2rem 0.5rem; border-radius: 999px;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.parcial { background: var(--partial-bg); color: var(--partial); }
+    .badge.bad { background: var(--bad-bg); color: var(--bad); }
+    .feedback { margin-top: 0.6rem; padding: 0.7rem 0.8rem; border-radius: 10px; }
+    .feedback.ok { background: var(--ok-bg); }
+    .feedback.parcial { background: var(--partial-bg); }
+    .feedback.bad { background: var(--bad-bg); }
+    .scorebox { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 1.1rem; }
+    footer {
+      max-width: 1120px; margin: 0 auto; padding: 0 1.1rem 2rem;
+      color: var(--muted); font-size: 0.82rem; font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    @media (max-width: 820px) {
+      .row { grid-template-columns: 1fr; }
+      .hdr { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app">
+    <div class="hdr">
+      <div class="brand">
+        <strong>Análisis de Datos · ADM 2003</strong>
+        <span>Universidad San Francisco de Quito · repaso para el examen final</span>
+      </div>
+      <nav>
+        <button type="button" data-go="inicio" class="active">Inicio</button>
+        <button type="button" data-go="teoria">Teoría</button>
+        <button type="button" data-go="examen">Examen</button>
+        <button type="button" data-go="dominar">Dominar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="sec-inicio">
+      <div class="row">
+        <div class="panel">
+          <h1>Repaso del semestre</h1>
+          <p class="lede">Sitio para estudiar los 12 temas del curso: teoría corta, plantillas de interpretación y exámenes de práctica en el formato de la profesora. El progreso se guarda solo en este navegador.</p>
+          <ol>
+            <li>Lea la teoría del tema que le cueste (fórmula, Stata y errores comunes).</li>
+            <li>Genere un examen de 10 a 15 preguntas mezcladas. Escriba la respuesta completa, con unidades y contexto.</li>
+            <li>Revise la corrección (correcta / parcial / incorrecta) y pase las falladas a <em>Dominar</em> hasta acertarlas dos veces seguidas.</li>
+          </ol>
+          <p><strong>Reglas que el sitio también califica:</strong> nunca «acepto H0»; hipótesis sobre \(\mu\) o \(p\), no sobre \(\bar{x}\); interpretaciones con contexto y unidades; punto decimal en los números.</p>
+          <div class="actions">
+            <button class="btn" type="button" data-go="examen">Nuevo examen</button>
+            <button class="btn secondary" type="button" data-go="teoria">Ir a teoría</button>
+            <button class="btn ghost" type="button" id="btn-exportar">Exportar progreso</button>
+            <button class="btn ghost" type="button" id="btn-reiniciar">Reiniciar progreso</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Progreso</h2>
+          <p class="lede" id="resumen-progreso">Aún no hay intentos.</p>
+          <p class="hint">Dominar pendientes: <strong id="n-dominar">0</strong></p>
+        </div>
+      </div>
+      <div class="progress-grid" id="barras-temas" style="margin-top:1rem"></div>
+    </section>
+
+    <section id="sec-teoria" class="hidden">
+      <div class="panel">
+        <h2>Teoría por tema</h2>
+        <div class="theory-nav" id="theory-nav"></div>
+        <div id="theory-articles"></div>
+      </div>
+    </section>
+
+    <section id="sec-examen" class="hidden">
+      <div class="panel" id="exam-wrap">
+        <div class="exam-head">
+          <h2 id="exam-title">Examen de práctica</h2>
+          <p class="lede" id="exam-meta">Pulse «Nuevo examen» para generar 10–15 preguntas del banco, mezclando cálculo, interpretación, hipótesis, comandos y lectura de Stata.</p>
+          <div class="actions">
+            <button class="btn" type="button" id="btn-nuevo">Nuevo examen</button>
+            <button class="btn secondary" type="button" id="btn-calificar" disabled>Calificar</button>
+          </div>
+        </div>
+        <div id="exam-body"></div>
+        <div id="exam-score"></div>
+      </div>
+    </section>
+
+    <section id="sec-dominar" class="hidden">
+      <div class="panel">
+        <h2>Modo dominar</h2>
+        <p class="lede">Solo preguntas que falló. Debe acertar cada una <strong>dos veces seguidas</strong> para sacarla de la cola. Un acierto parcial no cuenta como dominio.</p>
+        <div class="actions">
+          <button class="btn" type="button" id="btn-dominar">Empezar / continuar</button>
+        </div>
+        <div id="dominar-body"></div>
+      </div>
+    </section>
+  </main>
+  <footer>Material de estudio no oficial. Datos de referencia del curso ADM 2003 (base5, campus, auto, FINAID, data 1 v.13). No se inventan valores de esas bases.</footer>
+
+  <script>
+  const TEMAS = [
+    { id: "t1", nombre: "Conceptos básicos" },
+    { id: "t2", nombre: "Medidas y estandarización" },
+    { id: "t3", nombre: "Intervalos de confianza" },
+    { id: "t4", nombre: "Prueba Z e hipótesis" },
+    { id: "t5", nombre: "Diferencia de dos medias" },
+    { id: "t6", nombre: "Chi-cuadrado" },
+    { id: "t7", nombre: "Proporciones" },
+    { id: "t8", nombre: "Regresión lineal simple" },
+    { id: "t9", nombre: "Regresión múltiple" },
+    { id: "t10", nombre: "Limpieza y dummies" },
+    { id: "t11", nombre: "Gráficos y descriptivas" },
+    { id: "t12", nombre: "Correlación" }
+  ];
+
+  const TEORIA = {
+    t1: {
+      idea: "Una variable es la característica que se mide; un dato es el valor concreto; una observación es una fila (un estudiante, un auto). La población es el conjunto al que se quiere inferir; la muestra es el subconjunto observado. Variable ≠ dato.",
+      formula: "En escala de intervalo el 0 no indica ausencia (p. ej. °C). En razón el 0 sí es ausencia (ingresos, minutos). Categóricas: nominal (nombre) u ordinal (orden). El modelo científico: observación → pregunta → hipótesis → datos → análisis → conclusión.",
+      stata: "describe, codebook, list in 1/10, browse",
+      plantilla: "«Math es la variable (cuantitativa de intervalo/razón según el 0 de la prueba); 65.55 es un dato resumen (la media muestral), no la variable.»",
+      errores: ["Llamar «dato» a la variable Math.", "Tratar una ordinal como si las distancias fueran iguales sin decirlo.", "Confundir población con muestra de la base5 (n = 307)."]
+    },
+    t2: {
+      idea: "La desviación estándar (sd) mide cómo se dispersan los datos individuales. El error estándar (se) mide la precisión del promedio muestral. Estandarizar pasa de unidades reales a puntuaciones z.",
+      formula: "\\[ se = \\frac{sd}{\\sqrt{n}}, \\qquad z = \\frac{x - \\text{media}}{sd} \\]",
+      stata: "summarize var, detail  →  display r(sd)/sqrt(r(N))",
+      plantilla: "Colores de la clase: unidades reales (negro); medidas estandarizadas (−∞ a +∞); probabilidades (0 a 1); porcentajes (0 a 100).",
+      errores: ["Usar sd cuando el enunciado pide precisión del promedio (se).", "Reportar 0.05 como «5» sin aclarar si es p o 5%.", "Estandarizar restando μ0 en vez de la media y dividiendo por se (eso es un estadístico de prueba, no un z de dato)."]
+    },
+    t3: {
+      idea: "Un IC da un rango plausible para el parámetro poblacional. Mayor confianza ⇒ intervalo más ancho. Nunca dice que el parámetro «cae» al azar: el que es aleatorio es el intervalo.",
+      formula: "Media σ conocida: \\( \\bar{x} \\pm z\\,\\sigma/\\sqrt{n} \\) con z = 1.645 (90%), 1.96 (95%), 2.576 (99%). Media σ desconocida: \\( \\bar{x} \\pm t\\,s/\\sqrt{n} \\), gl = n − 1. Proporción: \\( \\hat{p} \\pm z\\sqrt{\\hat{p}(1-\\hat{p})/n} \\). ME = z × se; amplitud = 2 × ME. Ingeniería inversa: media = (LI+LS)/2; margen = (LS−LI)/2.",
+      stata: "ci means var, level(95)    ci proportions var, level(95)",
+      plantilla: "«Estoy un 95% confiado de que, en la población, el promedio de [variable] está entre [LI] y [LS] [unidades].» Proporción: «Estoy un 95% confiado de que, en la población, el porcentaje de [...] está entre [LI] % y [LS] %.»",
+      errores: ["Interpretar 95% como «el 95% de los estudiantes está en el intervalo».", "Olvidar las unidades o el «en la población».", "Creer que subir la confianza estrecha el intervalo."]
+    },
+    t4: {
+      idea: "Las hipótesis hablan del parámetro (μ o p), nunca de \\( \\bar{x} \\). H0 lleva = (o ≤, ≥). H1 lleva ≠, < o >. «Es diferente» = dos colas; «mayor/menor/aumentó/disminuyó» = una cola.",
+      formula: "\\[ z = \\frac{\\bar{x}-\\mu_0}{\\sigma/\\sqrt{n}} \\quad \\text{(o } s/\\sqrt{n} \\text{ si n es grande)} \\] Regla: si p ≤ α se rechaza H0; si p > α no se rechaza H0.",
+      stata: "ztest var == #     ttest var == #",
+      plantilla: "«Con α = 0.05 y p = [valor] [</>] 0.05, se [rechaza / no se rechaza] H0. Existe [evidencia / no hay evidencia] suficiente para afirmar que [contexto].»",
+      errores: ["Escribir «acepto H0».", "H0: \\( \\bar{x} = 75 \\).", "Elegir dos colas cuando el enunciado dice «disminuyó»."]
+    },
+    t5: {
+      idea: "Se compara el promedio de dos grupos. Independientes: dos muestras distintas. Pareadas: los mismos individuos (antes/después). Stata calcula diff = grupo 0 − grupo 1; hay que leer la fila de Ha que coincide con su H1.",
+      formula: "H0: μ1 − μ2 = 0. H1: μ1 − μ2 ≠ 0 (o < 0, > 0). Pareadas: d = var1 − var2.",
+      stata: "sdtest var, by(grupo)   robvar var, by(grupo)   → si p > 0.05, varianzas iguales. Independientes: ttest var, by(grupo)  o  ttest var, by(grupo) unequal (Welch). Pareadas: ttest var1 == var2",
+      plantilla: "«Los [grupo A] tienen en promedio [diferencia] [unidades] [más/menos] que los [grupo B]. El intervalo de confianza de la diferencia [LI; LS] [contiene / no contiene] el cero.»",
+      errores: ["Olvidar unequal cuando sdtest rechaza igualdad de varianzas.", "Leer el signo de diff al revés (0 − 1).", "Decir que p = 0.97 «demuestra que las medias son iguales» (solo no se rechaza H0)."]
+    },
+    t6: {
+      idea: "Chi-cuadrado evalúa asociación entre categóricas. Dice si hay relación, no la dirección ni la causa. Siempre cola derecha.",
+      formula: "\\[ E = \\frac{(\\text{total fila})(\\text{total columna})}{n}, \\quad \\chi^2 = \\sum \\frac{(O-E)^2}{E}, \\quad gl = (f-1)(c-1) \\] Supuesto: esperadas ≥ 5 (si no, exact / Fisher o agrupar).",
+      stata: "tab var1 var2, chi2 expected     exact     csgof var  (instalar csgof; bondad de ajuste)",
+      plantilla: "«Con p = … [</>] 0.05 se [rechaza / no se rechaza] H0 de independencia. Hay [evidencia / no hay evidencia] de asociación entre [var1] y [var2] en la población. El chi-cuadrado no indica causalidad.»",
+      errores: ["Interpretar χ² como «A causa B».", "Ignorar celdas con E < 5.", "H0 sobre medias en vez de independencia."]
+    },
+    t7: {
+      idea: "Pruebas e IC para una proporción o para la diferencia de dos proporciones. La variable debe ser 0/1.",
+      formula: "Condición de una proporción: n·p0 ≥ 5 y n·(1−p0) ≥ 5. IC: \\( \\hat{p} \\pm z\\sqrt{\\hat{p}(1-\\hat{p})/n} \\).",
+      stata: "prtest var == 0.5     prtest var, by(grupo)",
+      plantilla: "«Estoy un 95% confiado de que, en la población, el porcentaje de [...] está entre [LI] % y [LS] %.»",
+      errores: ["Usar prtest con una variable que no es 0/1.", "Olvidar la condición n p0 ≥ 5.", "Redactar H0 con \\( \\hat{p} \\) en vez de p."]
+    },
+    t8: {
+      idea: "Y = B0 + B1·X. B0 es el intercepto (constante); B1 es la pendiente. R² es la proporción de varianza de Y explicada por el modelo. Root MSE = √(MS Residual).",
+      formula: "Predicción: \\( \\hat{Y} = B_0 + B_1 X \\). R² = Model SS / Total SS. Varianza residual = MS Residual = e(rss)/e(df_r).",
+      stata: "regress Y X     display _b[_cons] + _b[X]*valor     margins, at(X = valor)",
+      plantilla: "Pendiente: «Por cada unidad adicional de X, Y [aumenta / disminuye] en promedio B1 unidades.» Constante: «Cuando X vale 0, Y esperado es B0 unidades» (solo si X = 0 tiene sentido).",
+      errores: ["Olvidar «en promedio» o las unidades de Y.", "Interpretar la constante cuando X = 0 es imposible.", "Decir que R² «prueba causalidad»."]
+    },
+    t9: {
+      idea: "Y = B0 + B1 X1 + B2 X2 + … Cada pendiente es ceteris paribus. Las dummy 0/1 se leen respecto a la categoría de referencia. El modelo global se mira con F y Prob > F. Para comparar modelos: ΔR² con 4 decimales.",
+      formula: "ΔR² = R²(modelo 2) − R²(modelo 1). Dummy: «Comparado con [referencia], [grupo] tiene en promedio B unidades [más/menos], manteniendo lo demás constante.»",
+      stata: "regress Y X1 X2     regress Y i.var     ib3.var     tab var, gen(prefijo)",
+      plantilla: "«Por cada unidad adicional de X1, Y cambia en B1, manteniendo constantes las demás variables.» Significancia: p < 0.05 → significativa; p ≥ 0.05 → no lo es (no se rechaza que B = 0).",
+      errores: ["Interpretar una dummy sin nombrar la referencia.", "Declarar significativa a MALE con p = 0.051 (α = 0.05).", "Restar R² al revés o usar 2 decimales en ΔR² cuando el examen pide 4."]
+    },
+    t10: {
+      idea: "Antes de modelar se recodifica, se crean dummies, se etiquetan y se limpia texto. En el examen, al pedir guardar se guarda el do-file (.do), no la base (.dta).",
+      formula: "Dummy por condición: dummy = 1 si se cumple la condición y la variable no es missing; 0 en caso contrario.",
+      stata: "recode var (2=0) (1=1), generate(nueva)     gen dummy = (var == valor) if !missing(var)     label var / label define / label values     replace var = rtrim(var)     replace var = lower(var)     substr(var,1,1)     encode var, gen(nueva)     rename _all, lower",
+      plantilla: "«La dummy extranjero vale 1 si foreign == 1 y 0 si foreign == 0; los missing se dejan missing para no inventar ceros.»",
+      errores: ["Guardar el .dta cuando el enunciado pide el do-file.", "Crear la dummy sin if !missing(var).", "Usar xi: en vez de i.var / ib#."]
+    },
+    t11: {
+      idea: "Descriptivas y gráficos comunican la distribución. En el examen, título, subtítulo, leyenda y nota con fuente son obligatorios. Cola a la derecha = asimetría positiva; cola a la izquierda = negativa.",
+      formula: "El histograma con curva normal permite juzgar a ojo si la variable se parece a una campana. graph bar (percent) reporta porcentajes, no conteos.",
+      stata: "summarize var, detail     tab var     histogram var, percent normal     graph bar (percent), over(var)     blabel(bar, format(%4.1f))",
+      plantilla: "«El histograma de StudyTime, en porcentajes y con curva normal, muestra cola a la derecha (asimetría positiva): hay estudiantes con muchas más horas que el centro.»",
+      errores: ["Gráfico sin fuente en la nota.", "Confundir asimetría positiva con negativa.", "Usar tab para una cuantitativa continua con demasiados valores."]
+    },
+    t12: {
+      idea: "r está entre −1 y 1. Mide asociación lineal, no causalidad. Es significativa si p < 0.05.",
+      formula: "Plantilla del curso: «VAR1 y VAR2 r=0.xxxx» con los decimales que muestra Stata.",
+      stata: "pwcorr var1 var2, sig star(.05)     correlate var1 var2     display r(rho)",
+      plantilla: "«FINAID y PARENT r=-0.8043. La asociación es fuerte y negativa, y p < 0.001 indica que es significativa; eso no implica que el ingreso de los padres cause la ayuda.»",
+      errores: ["Decir que r significativo prueba causalidad.", "Redondear r a 2 decimales si Stata mostró 4.", "Tratar p = 0.105 como significativo a α = 0.05."]
+    }
+  };
+
+  const BANK = [];
+  function Q(p) { BANK.push(p); return p; }
+
+  /* ===== T1 ===== */
+  Q({ id:"t1-c1", topic:"t1", type:"calc", points:1,
+    prompt:"En la base <strong>base5</strong> hay 307 estudiantes. ¿Cuántas observaciones tiene esa base? Responda solo el entero.",
+    hint:"Formato: entero (n).",
+    expected:{ numbers:[307], tol:0 },
+    explain:"Cada estudiante es una observación (fila). La especificación del curso fija n = 307 en base5." });
+  Q({ id:"t1-c2", topic:"t1", type:"calc", points:1,
+    prompt:"En base5, el 34.85% de los estudiantes son Freshman. Exprese ese porcentaje como proporción p con 4 decimales.",
+    hint:"Formato: 0.3485",
+    expected:{ numbers:[0.3485], tol:0.00005 },
+    explain:"Porcentaje ÷ 100: 34.85% = 0.3485. Las probabilidades van de 0 a 1; los porcentajes de 0 a 100." });
+  Q({ id:"t1-i1", topic:"t1", type:"interp", points:2,
+    prompt:"Con la base base5 (media de Math = 65.55 puntos), explique la diferencia entre <em>variable</em> y <em>dato</em> usando Math.",
+    hint:"Plantilla completa, con contexto.",
+    keywords:[["variable"],["dato"],["math"],["65.55"]],
+    explain:"Math es la variable (característica medida en cada estudiante). 65.55 puntos es un dato/resumen (la media muestral), no la variable." });
+  Q({ id:"t1-i2", topic:"t1", type:"interp", points:2,
+    prompt:"¿Por qué una temperatura en °C es de intervalo y no de razón? Escriba la idea clave del 0.",
+    keywords:[["intervalo"],["0"],["ausencia"]],
+    explain:"En intervalo el 0 no significa ausencia del atributo (0 °C no es «sin temperatura»). En razón el 0 sí es ausencia (0 dólares, 0 minutos)." });
+  Q({ id:"t1-h1", topic:"t1", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 (dos colas) para la pregunta: «el promedio poblacional de Math es 75 puntos». Use el parámetro correcto.",
+    hint:"Hipótesis sobre μ, nunca sobre x̄.",
+    hypo:{ param:"mu", h0eq:true, context:["75"] },
+    explain:"H0: μ = 75. H1: μ ≠ 75. Las hipótesis son sobre el promedio poblacional de Math, no sobre la media muestral 65.55." });
+  Q({ id:"t1-k1", topic:"t1", type:"cmd", points:1,
+    prompt:"¿Qué comando de Stata usa para ver el número de observaciones y de variables de la base cargada?",
+    cmd:[["describe"]],
+    explain:"describe (o codebook) resume obs y vars. En base5, obs = 307." });
+  Q({ id:"t1-s1", topic:"t1", type:"stata", points:1,
+    prompt:"Lea la salida y diga cuántas observaciones tiene la base.",
+    stata:`. describe\nContains data from base5.dta\n  obs:           307                          estudiantes\n  vars:            12`,
+    expected:{ numbers:[307], tol:0 },
+    explain:"La línea obs indica 307 observaciones (estudiantes de base5)." });
+
+  /* ===== T2 ===== */
+  Q({ id:"t2-c1", topic:"t2", type:"calc", points:1,
+    prompt:"Math en base5: sd = 8.16, n = 296. Calcule el error estándar de la media con 4 decimales: se = sd/√n.",
+    hint:"se = 8.16 / sqrt(296)",
+    expected:{ numbers:[0.4743], tol:0.00015 },
+    explain:"√296 ≈ 17.2047; 8.16 / 17.2047 ≈ 0.4743. El se mide la precisión del promedio muestral, no la dispersión individual." });
+  Q({ id:"t2-c2", topic:"t2", type:"calc", points:1,
+    prompt:"Estandarice un puntaje de Math de 73.71 puntos si la media es 65.55 y sd = 8.16. z = (x − media)/sd, 2 decimales.",
+    hint:"Fórmula de z de un dato. 73.71 = 65.55 + 8.16.",
+    expected:{ numbers:[1.00], tol:0.01 },
+    explain:"z = (73.71 − 65.55) / 8.16 = 8.16 / 8.16 = 1.00. Un punto por encima de la media en unidades de sd." });
+  Q({ id:"t2-i1", topic:"t2", type:"interp", points:2,
+    prompt:"En una frase, diferencie sd y se para Math (sd = 8.16 puntos, n = 296).",
+    keywords:[["desviacion","sd"],["error estandar","se"],["promedio","media"]],
+    explain:"sd = 8.16 puntos describe cómo se dispersan los puntajes individuales de Math. se = 8.16/√296 describe cuán precisa es la media muestral como estimador de μ." });
+  Q({ id:"t2-i2", topic:"t2", type:"interp", points:2,
+    prompt:"Según los «colores» de la clase: si un resultado se reporta como 0.05, ¿está en escala de probabilidad o de porcentaje? Justifique el rango.",
+    keywords:[["probabilidad"],["0"],["1"]],
+    explain:"0.05 está entre 0 y 1 ⇒ probabilidad (p-valor o proporción). Un 5% sería porcentaje (0 a 100)." });
+  Q({ id:"t2-h1", topic:"t2", type:"hypo", points:2,
+    prompt:"Se quiere saber si el promedio poblacional de Math es 70 puntos. Escriba H0 y H1 a dos colas.",
+    hypo:{ param:"mu", h0eq:true, context:["70"] },
+    explain:"H0: μ = 70. H1: μ ≠ 70. No use 65.55 (eso es x̄ de la muestra)." });
+  Q({ id:"t2-k1", topic:"t2", type:"cmd", points:1,
+    prompt:"¿Qué comando de Stata pide media, sd y percentiles de Math?",
+    cmd:[["summarize","sum"],["detail","detail"]],
+    explain:"summarize Math, detail (o sum Math, detail)." });
+  Q({ id:"t2-s1", topic:"t2", type:"stata", points:1,
+    prompt:"Según la salida, ¿cuál es la desviación estándar de Math? (2 decimales)",
+    stata:`. summarize Math\n    Variable |        Obs        Mean    Std. Dev.       Min        Max\n-------------+---------------------------------------------------------\n        Math |        296       65.55        8.16      37.00      87.00`,
+    expected:{ numbers:[8.16], tol:0.005 },
+    explain:"Std. Dev. = 8.16 puntos. n = 296 (no 307: hay missing en Math)." });
+
+  /* ===== T3 ===== */
+  Q({ id:"t3-c1", topic:"t3", type:"calc", points:2,
+    prompt:"σ conocida: n = 64, media = 120, σ = 16, confianza 95%. Reporte el IC en el formato [LI; LS] con 2 decimales.",
+    hint:"z = 1.96. se = 16/8 = 2. ME = 3.92.",
+    expected:{ numbers:[116.08, 123.92], tol:0.015 },
+    explain:"ME = 1.96 × 16/√64 = 1.96 × 2 = 3.92. IC = 120 ± 3.92 = [116.08; 123.92]." });
+  Q({ id:"t3-c2", topic:"t3", type:"calc", points:1,
+    prompt:"Con los mismos datos (n = 64, media = 120, σ = 16, 95%), ¿cuál es el margen de error ME? 2 decimales.",
+    expected:{ numbers:[3.92], tol:0.01 },
+    explain:"ME = z × se = 1.96 × 2 = 3.92. La amplitud sería 2 × 3.92 = 7.84." });
+  Q({ id:"t3-c3", topic:"t3", type:"calc", points:2,
+    prompt:"n = 100, media = 50, s = 10. Reporte el IC al 90% como [LI; LS] con 2 decimales y la amplitud con 2 decimales.",
+    hint:"z = 1.645. se = 1.",
+    expected:{ numbers:[48.36, 51.64, 3.29], tol:0.015 },
+    explain:"ME = 1.645 × 10/√100 = 1.645. IC [48.36; 51.64], amplitud = 3.29. Al 95% sería [48.04; 51.96] (amplitud 3.92) y al 99% [47.42; 52.58] (amplitud 5.15): más confianza, más ancho." });
+  Q({ id:"t3-i1", topic:"t3", type:"interp", points:2,
+    prompt:"StudyTime en base5: media 7.31, IC 95% [6.81; 7.82] (horas). Escriba la plantilla completa de interpretación del IC de la media.",
+    keywords:[["95"],["confiado","confianza"],["poblacion"],["promedio","media"],["studytime","horas"],["6.81"],["7.82"]],
+    explain:"Estoy un 95% confiado de que, en la población, el promedio de StudyTime está entre 6.81 y 7.82 horas." });
+  Q({ id:"t3-i2", topic:"t3", type:"interp", points:2,
+    prompt:"En base5, 39.74% viven en campus, IC 95% [34.27%; 45.21%]. Escriba la plantilla de IC para una proporción.",
+    keywords:[["95"],["confiado","confianza"],["poblacion"],["porcentaje","viven","campus"],["34.27"],["45.21"]],
+    explain:"Estoy un 95% confiado de que, en la población, el porcentaje de estudiantes que viven en campus está entre 34.27% y 45.21%." });
+  Q({ id:"t3-h1", topic:"t3", type:"hypo", points:2,
+    prompt:"Alguien afirma que, en la población, la mitad de los estudiantes vive en campus. Redacte H0 y H1 a dos colas para esa proporción p.",
+    hypo:{ param:"p", h0eq:true, context:["0.5","50"] },
+    explain:"H0: p = 0.5. H1: p ≠ 0.5. El IC [34.27%; 45.21%] no contiene 50%, así que a α = 0.05 se rechazaría H0; igual no se «acepta» nada." });
+  Q({ id:"t3-k1", topic:"t3", type:"cmd", points:1,
+    prompt:"Escriba el comando de Stata para el IC al 95% de la media de StudyTime.",
+    cmd:[["ci"],["means","mean"],["studytime"]],
+    explain:"ci means StudyTime, level(95)" });
+  Q({ id:"t3-s1", topic:"t3", type:"stata", points:1,
+    prompt:"De la salida, reporte el IC 95% del porcentaje que vive en campus como [LI; LS] con 2 decimales y el signo % en su explicación.",
+    stata:`. ci proportions campus, level(95)\n                                          -- Binomial Exact --\n    Variable |        Mean   Std. err.       [95% conf. interval]\n-------------+----------------------------------------------------\n      campus |      .3974      .0280        .3427        .4521`,
+    expected:{ numbers:[34.27, 45.21], tol:0.02 },
+    explain:"Stata da proporciones 0.3427 y 0.4521 ⇒ [34.27%; 45.21%]. La media 0.3974 es 39.74%." });
+
+  /* ===== T4 ===== */
+  Q({ id:"t4-c1", topic:"t4", type:"calc", points:1,
+    prompt:"En base5, la prueba Z de Math contra μ0 = 75 da z = −19.92. ¿Cuál es el valor del estadístico z? Incluya el signo.",
+    expected:{ numbers:[-19.92], tol:0.01 },
+    explain:"z = (65.55 − 75) / (8.16/√296) ≈ −19.92. La media muestral está muchísimo por debajo de 75." });
+  Q({ id:"t4-c2", topic:"t4", type:"calc", points:1,
+    prompt:"Ejercicio de fórmula (no es una base del curso): n = 100, x̄ = 50, s = 10, μ0 = 48. Calcule z = (x̄ − μ0)/(s/√n) con 2 decimales.",
+    expected:{ numbers:[2.00], tol:0.02 },
+    explain:"se = 10/10 = 1; z = (50 − 48)/1 = 2.00." });
+  Q({ id:"t4-i1", topic:"t4", type:"interp", points:2,
+    prompt:"Math vs 75: z = −19.92, p ≈ 0.000, α = 0.05. Escriba la conclusión con la plantilla del curso (rechazar o no rechazar; evidencia en contexto de puntos de Math).",
+    keywords:[["0.05"],["rechaza"],["h0"],["evidencia"],["math","75"]],
+    forbidden:[["acepto h0"],["aceptar h0"],["se acepta h0"]],
+    explain:"Con α = 0.05 y p ≈ 0 < 0.05, se rechaza H0. Existe evidencia suficiente para afirmar que el promedio poblacional de Math no es 75 puntos (está por debajo)." });
+  Q({ id:"t4-i2", topic:"t4", type:"interp", points:2,
+    prompt:"El enunciado dice «el promedio de Math es diferente de 75». ¿Una cola o dos colas? Justifique con las palabras del enunciado.",
+    keywords:[["dos colas","dos cola","bilateral"],["diferente"]],
+    explain:"«Es diferente» ⇒ dos colas (H1: μ ≠ 75). «Es mayor/menor/aumentó/disminuyó» sería una cola." });
+  Q({ id:"t4-h1", topic:"t4", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 para: «el promedio poblacional de Math es menor que 75 puntos».",
+    hypo:{ param:"mu", h0eq:true, context:["75"], alt:"<" },
+    explain:"H0: μ = 75 (o μ ≥ 75). H1: μ < 75. Nunca H0: x̄ = 75." });
+  Q({ id:"t4-k1", topic:"t4", type:"cmd", points:1,
+    prompt:"Comando de Stata para la prueba Z de Math contra 75.",
+    cmd:[["ztest"],["math"],["75"]],
+    explain:"ztest Math == 75" });
+  Q({ id:"t4-s1", topic:"t4", type:"stata", points:1,
+    prompt:"¿Qué valor de z reporta Stata? Incluya el signo. ¿Se rechaza H0: μ = 75 a α = 0.05?",
+    stata:`. ztest Math == 75\nOne-sample z test\n        Variable |     Mean     Std. err.    z        P>|z|\n      -----------+------------------------------------------\n            Math |    65.55       0.474     -19.92     0.0000`,
+    expected:{ numbers:[-19.92], tol:0.01 },
+    keywords:[["rechaza"]],
+    forbidden:[["acepto"],["acepta h0"]],
+    explain:"z = −19.92, p = 0.000 < 0.05 ⇒ se rechaza H0. El promedio poblacional de Math no es 75 puntos." });
+
+  /* ===== T5 ===== */
+  Q({ id:"t5-c1", topic:"t5", type:"calc", points:1,
+    prompt:"Base campus, diferencia Hombres − Mujeres en Math: +2.22 puntos. ¿Cuál es esa diferencia? Incluya el signo.",
+    expected:{ numbers:[2.22], tol:0.01 },
+    explain:"Math: Hombres − Mujeres = +2.22 puntos (p = 0.006). IC [0.64; 3.81]." });
+  Q({ id:"t5-c2", topic:"t5", type:"calc", points:1,
+    prompt:"Misma base: diferencia Hombres − Mujeres en Writing. Reporte el valor con signo y 2 decimales.",
+    expected:{ numbers:[-4.60], tol:0.01 },
+    explain:"Writing: −4.60 puntos (hombres menos que mujeres), IC [−5.58; −3.61], p < 0.001, t ≈ −9.15." });
+  Q({ id:"t5-i1", topic:"t5", type:"interp", points:2,
+    prompt:"Math, Hombres − Mujeres: +2.22 [0.64; 3.81], p = 0.006. Escriba la plantilla de diferencia de medias (grupos, unidades, si el IC contiene el cero).",
+    keywords:[["hombres"],["mujeres"],["2.22"],["puntos","math"],["0.64"],["3.81"],["cero","0"]],
+    explain:"Los hombres tienen en promedio 2.22 puntos de Math más que las mujeres. El IC de la diferencia [0.64; 3.81] no contiene el cero (p = 0.006: se rechaza H0 de igualdad)." });
+  Q({ id:"t5-i2", topic:"t5", type:"interp", points:2,
+    prompt:"English: −0.02 [−1.40; 1.35], p = 0.97. Interprete: ¿se rechaza H0? ¿El IC contiene el cero? No use «acepto H0».",
+    keywords:[["no se rechaza","no rechaza"],["cero","0"],["english"]],
+    forbidden:[["acepto h0"],["acepto ho"],["se acepta h0"]],
+    explain:"Los hombres tienen en promedio 0.02 puntos de English menos que las mujeres. El IC [−1.40; 1.35] contiene el cero. Con p = 0.97 > 0.05 no se rechaza H0: no hay evidencia suficiente de diferencia poblacional." });
+  Q({ id:"t5-h1", topic:"t5", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 (dos colas) para la diferencia de medias poblacionales de Math entre hombres y mujeres.",
+    hypo:{ param:"mu", h0eq:true, context:["0"] },
+    explain:"H0: μH − μM = 0. H1: μH − μM ≠ 0." });
+  Q({ id:"t5-k1", topic:"t5", type:"cmd", points:1,
+    prompt:"Comando de Stata para comparar Math entre dos grupos independientes (variable grupo), permitiendo varianzas distintas.",
+    cmd:[["ttest"],["by"],["unequal"]],
+    explain:"ttest Math, by(grupo) unequal  (Welch). Antes: sdtest Math, by(grupo) y robvar Math, by(grupo); si p > 0.05, se puede omitir unequal." });
+  Q({ id:"t5-s1", topic:"t5", type:"stata", points:1,
+    prompt:"Reading: p = 0.68 y IC [−1.79; 1.17]. ¿El IC contiene el 0? ¿Rechaza H0 de diferencia cero a α = 0.05?",
+    stata:`. ttest Reading, by(sexo)\nDiff (Hombre − Mujer) = -0.31\n[95% Conf. Interval] = [-1.79; 1.17]\nPr(|T| > |t|) = 0.68`,
+    keywords:[["contiene"],["no se rechaza","no rechaza"]],
+    forbidden:[["acepto"]],
+    expected:{ numbers:[0.68], tol:0.01 },
+    explain:"Reading: diferencia −0.31 puntos. El IC contiene el 0 y p = 0.68 > 0.05 ⇒ no se rechaza H0." });
+
+  /* ===== T6 ===== */
+  Q({ id:"t6-c1", topic:"t6", type:"calc", points:1,
+    prompt:"Tabla de contingencia 3 filas × 2 columnas. Calcule los grados de libertad de chi-cuadrado de independencia.",
+    hint:"gl = (f − 1)(c − 1). Tabla genérica, no es una base nombrada.",
+    expected:{ numbers:[2], tol:0 },
+    explain:"gl = (3 − 1)(2 − 1) = 2. Chi-cuadrado de independencia siempre es de cola derecha." });
+  Q({ id:"t6-c2", topic:"t6", type:"calc", points:1,
+    prompt:"Frecuencia esperada (ejercicio de fórmula): total de fila = 80, total de columna = 60, n = 200. E = (fila × columna)/n. Un decimal si hace falta.",
+    expected:{ numbers:[24], tol:0.05 },
+    explain:"E = (80 × 60) / 200 = 24. El supuesto exige E ≥ 5 en las celdas." });
+  Q({ id:"t6-i1", topic:"t6", type:"interp", points:2,
+    prompt:"Si p del chi-cuadrado es 0.002, interprete en contexto de independencia entre dos categóricas. Mencione que no hay causalidad.",
+    keywords:[["rechaza"],["independen","asoci","relacion"],["causal"]],
+    explain:"p = 0.002 < 0.05: se rechaza H0 de independencia. Hay evidencia de asociación entre las variables. Chi-cuadrado no dice la dirección ni la causa." });
+  Q({ id:"t6-i2", topic:"t6", type:"interp", points:2,
+    prompt:"Una celda tiene esperada E = 3.2. ¿Se cumple el supuesto? ¿Qué haría en Stata?",
+    keywords:[["5"],["exact","fisher","agrupar"]],
+    explain:"No: se pide E ≥ 5. Usar tab var1 var2, exact (Fisher) o agrupar categorías." });
+  Q({ id:"t6-h1", topic:"t6", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 para un chi-cuadrado de independencia entre vivir en campus (sí/no) y ser Freshman (sí/no).",
+    hypo:{ param:"indep", h0eq:true, context:["independ"] },
+    explain:"H0: vivir en campus y ser Freshman son independientes. H1: están relacionadas (asociadas). No use x̄." });
+  Q({ id:"t6-k1", topic:"t6", type:"cmd", points:1,
+    prompt:"Comando de Stata para tabla de contingencia con chi-cuadrado y esperadas.",
+    cmd:[["tab"],["chi2"],["expected"]],
+    explain:"tab var1 var2, chi2 expected" });
+  Q({ id:"t6-s1", topic:"t6", type:"stata", points:1,
+    prompt:"Salida de práctica (tabla genérica color × deporte, no es una base nombrada del curso). ¿Cuál es Pearson chi2 y el p-valor? ¿Se rechaza independencia a α = 0.05?",
+    stata:`. tab color deporte, chi2 expected\nPearson chi2(1) =  16.67\nPr = 0.0000`,
+    expected:{ numbers:[16.67], tol:0.02 },
+    keywords:[["rechaza"]],
+    explain:"χ² = 16.67, p ≈ 0 < 0.05 ⇒ se rechaza H0 de independencia. El chi-cuadrado no indica causalidad ni dirección." });
+
+  /* ===== T7 ===== */
+  Q({ id:"t7-c1", topic:"t7", type:"calc", points:1,
+    prompt:"En base5, 39.74% viven en campus. Escriba p̂ con 4 decimales.",
+    expected:{ numbers:[0.3974], tol:0.00005 },
+    explain:"39.74% = 0.3974. El IC 95% asociado es [34.27%; 45.21%]." });
+  Q({ id:"t7-c2", topic:"t7", type:"calc", points:1,
+    prompt:"Condición de prueba de proporción (fórmula): n = 307, p0 = 0.5. Calcule n·p0. ¿Es ≥ 5? Responda el producto.",
+    expected:{ numbers:[153.5], tol:0.05 },
+    explain:"307 × 0.5 = 153.5 ≥ 5 y n(1−p0) = 153.5 ≥ 5: la condición se cumple." });
+  Q({ id:"t7-i1", topic:"t7", type:"interp", points:2,
+    prompt:"Interprete el IC 95% [34.27%; 45.21%] del porcentaje que vive en campus, con plantilla de proporción.",
+    keywords:[["95"],["poblacion"],["porcentaje","campus"],["34.27"],["45.21"]],
+    explain:"Estoy un 95% confiado de que, en la población, el porcentaje de estudiantes que viven en campus está entre 34.27% y 45.21%." });
+  Q({ id:"t7-i2", topic:"t7", type:"interp", points:2,
+    prompt:"78.83% de base5 es In state. Si H0: p = 0.50 y el p-valor es prácticamente 0, concluya con la plantilla (α = 0.05) en contexto In state.",
+    keywords:[["rechaza"],["h0"],["in state","estado","poblacion"],["0.05"]],
+    forbidden:[["acepto h0"]],
+    explain:"Con α = 0.05 y p ≈ 0 < 0.05 se rechaza H0. Existe evidencia suficiente para afirmar que, en la población, la proporción In state no es 0.50 (la muestra muestra 78.83%)." });
+  Q({ id:"t7-h1", topic:"t7", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 para: «la proporción poblacional de estudiantes In state es 0.50». Dos colas.",
+    hypo:{ param:"p", h0eq:true, context:["0.5","0.50","50"] },
+    explain:"H0: p = 0.50. H1: p ≠ 0.50. No use p̂ = 0.7883 en las hipótesis." });
+  Q({ id:"t7-k1", topic:"t7", type:"cmd", points:1,
+    prompt:"Comando de Stata para probar si una variable 0/1 (p. ej. instate) tiene proporción 0.5.",
+    cmd:[["prtest"],["0.5"]],
+    explain:"prtest instate == 0.5   (la variable debe ser 0/1)." });
+  Q({ id:"t7-s1", topic:"t7", type:"stata", points:1,
+    prompt:"¿Cuál es la proporción muestral que muestra Stata? 4 decimales. Es el 39.74% de campus.",
+    stata:`. prtest campus == 0.5\n  Variable |       Mean\n   campus  |     0.3974`
+    expected:{ numbers:[0.3974], tol:0.0001 },
+    explain:"Mean = 0.3974 = 39.74%. z = −3.66, p = 0.0003: se rechaza H0: p = 0.5 (coherente con un IC que no llega a 50%)." });
+
+  /* ===== T8 ===== */
+  Q({ id:"t8-c1", topic:"t8", type:"calc", points:1,
+    prompt:"Base auto: regress price mpg foreign. ¿Cuál es el coeficiente de mpg? 4 decimales, con signo.",
+    expected:{ numbers:[-294.1955], tol:0.0002 },
+    explain:"mpg = −294.1955 (p < 0.001). Por cada milla por galón adicional, el precio baja en promedio 294.1955 dólares, manteniendo foreign constante (este modelo ya incluye foreign; ver T9 para ceteris paribus)." });
+  Q({ id:"t8-c2", topic:"t8", type:"calc", points:1,
+    prompt:"Regresión simple de la base data 1 v.13: size = 800.98 + 0.00825·hhinc. Prediga size si hhinc = 40000 (hhinc es un valor de práctica para la fórmula, no un dato publicado de la base). 2 decimales.",
+    expected:{ numbers:[1130.98], tol:0.02 },
+    explain:"800.98 + 0.00825 × 40000 = 800.98 + 330 = 1130.98 (unidades de size del modelo)." });
+  Q({ id:"t8-i1", topic:"t8", type:"interp", points:2,
+    prompt:"Interprete la pendiente de mpg sobre price en auto: −294.1955 (price en dólares, mpg en millas por galón). Plantilla de pendiente.",
+    keywords:[["mpg","milla"],["price","precio","dolar"],["disminu","baja","menos"],["294"],["promedio"]],
+    explain:"Por cada unidad adicional de mpg (1 milla por galón más), price disminuye en promedio 294.1955 dólares (en el modelo con foreign, manteniendo foreign constante)." });
+  Q({ id:"t8-i2", topic:"t8", type:"interp", points:2,
+    prompt:"En auto, R² = 0.2838 y n = 74. Interprete R² en contexto de price.",
+    keywords:[["28.38","0.2838","28%"],["varianza","variacion"],["price","precio"],["mpg","foreign","modelo"]],
+    explain:"El modelo explica el 28.38% de la varianza de price (n = 74). El 71.62% queda en el residual. R² no implica causalidad." });
+  Q({ id:"t8-h1", topic:"t8", type:"hypo", points:2,
+    prompt:"Para la pendiente de mpg, el curso prueba si B1 = 0. Relacione eso con una hipótesis sobre el efecto medio: redacte H0 y H1 de dos colas para el coeficiente de mpg (use B1 o β1). Si prefiere el lenguaje de medias, equivalente: no hay diferencia media de price asociada a mpg.",
+    hypo:{ param:"b", h0eq:true, context:["0"] },
+    explain:"H0: B1 = 0. H1: B1 ≠ 0. En auto, p < 0.001 ⇒ se rechaza H0: mpg es significativa." });
+  Q({ id:"t8-k1", topic:"t8", type:"cmd", points:1,
+    prompt:"Comando para la regresión de price sobre mpg en Stata, y cómo predecir para mpg = 20.",
+    cmd:[["regress","reg"],["price"],["mpg"]],
+    explain:"regress price mpg. Predicción: display _b[_cons] + _b[mpg]*20  o  margins, at(mpg = 20)." });
+  Q({ id:"t8-s1", topic:"t8", type:"stata", points:1,
+    prompt:"¿Cuál es el intercepto (_cons) y el R²? Reporte ambos números.",
+    stata:`. regress price mpg foreign\n      Source |       SS           df       MS\n-------------+----------------------------------\n       Model |   157918960         2   78959480\n    Residual |   398331522        71  5608894.7\n-------------+----------------------------------\n       Total |   556250482        73\n\nprice | Coefficient   P>|t|\n  mpg |   -294.1955    0.000\nforeign|    1767.292    0.014\n_cons |    11905.42    0.000\nR-squared = 0.2838     N = 74`,
+    expected:{ numbers:[11905.42, 0.2838], tol:0.005 },
+    explain:"_cons = 11905.42 dólares (precio esperado si mpg = 0 y foreign = 0; mpg = 0 casi no tiene sentido, hay que ser cauto). R² = 0.2838, n = 74. foreign = 1767.292 (p = 0.014)." });
+
+  /* ===== T9 ===== */
+  Q({ id:"t9-c1", topic:"t9", type:"calc", points:1,
+    prompt:"FINAID: R² modelo 1 = 0.0538; R² modelo 2 = 0.7646. Calcule ΔR² con 4 decimales.",
+    expected:{ numbers:[0.7108], tol:0.00005 },
+    explain:"ΔR² = 0.7646 − 0.0538 = 0.7108. El modelo 2 explica 71.08 puntos porcentuales más de la varianza de FINAID." });
+  Q({ id:"t9-c2", topic:"t9", type:"calc", points:1,
+    prompt:"Modelo 2 FINAID: predicción para un hombre con HSRANK 21 y PARENT 8363. El valor de referencia del curso es un número en dólares (2 decimales, puede usar coma de miles).",
+    expected:{ numbers:[7124.91], tol:0.5 },
+    explain:"9813.02 + 83.26×21 − 0.3428×8363 − 1570.14×1 = 7124.91 dólares de ayuda predicha." });
+  Q({ id:"t9-i1", topic:"t9", type:"interp", points:2,
+    prompt:"Interprete 83.26, coeficiente de HSRANK en el modelo 2 de FINAID (dólares de ayuda; HSRANK en rangos), ceteris paribus.",
+    keywords:[["hsrank"],["83.26","83"],["finaid","ayuda","dolar"],["manteniendo","constante","demas","ceteris"]],
+    explain:"Por cada unidad adicional de HSRANK, FINAID aumenta en promedio 83.26 dólares, manteniendo constantes PARENT y MALE." });
+  Q({ id:"t9-i2", topic:"t9", type:"interp", points:2,
+    prompt:"MALE = −1570.14, p = 0.051, α = 0.05. Interprete la dummy (referencia: mujer) y dígase si es significativa.",
+    keywords:[["hombre","male"],["mujer","referencia"],["1570"],["no"],["signific"]],
+    explain:"Comparado con mujeres, los hombres tienen en promedio 1570.14 dólares menos de FINAID, manteniendo HSRANK y PARENT constantes. p = 0.051 ≥ 0.05: MALE no es significativa a α = 0.05 (no se rechaza que B_MALE = 0)." });
+  Q({ id:"t9-h1", topic:"t9", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 para la significancia de PARENT en el modelo 2 (B_PARENT = 0).",
+    hypo:{ param:"b", h0eq:true, context:["0"] },
+    explain:"H0: B_PARENT = 0. H1: B_PARENT ≠ 0. En el modelo 2, PARENT es significativa (p < 0.001)." });
+  Q({ id:"t9-k1", topic:"t9", type:"cmd", points:1,
+    prompt:"Comando de Stata para regresar FINAID sobre HSRANK, PARENT y una dummy de sexo usando factor variable i.sexo (categoría 1 como referencia, ib1).",
+    cmd:[["regress","reg"],["finaid"],["i.","ib"]],
+    explain:"regress FINAID HSRANK PARENT i.sexo  o  regress FINAID HSRANK PARENT ib1.sexo. i.var reemplaza a xi:." });
+  Q({ id:"t9-s1", topic:"t9", type:"stata", points:2,
+    prompt:"Data 1 v.13, modelo múltiple de size. ¿Cuál es R²? Interprete el coeficiente de owner (366.12) con ceteris paribus.",
+    stata:`. regress size hhinc hhsize east owner\nsize = 550.58 + 0.0046358 hhinc + 83.56 hhsize − 106.62 east + 366.12 owner\nR-squared = 0.4434     N = 5407`,
+    expected:{ numbers:[0.4434, 366.12], tol:0.0002 },
+    keywords:[["owner","propiet"],["366"],["size","tamano"],["manteniendo","constante"]],
+    explain:"R² = 0.4434 (n = 5407). Comparado con no owner, owner tiene en promedio 366.12 unidades más de size, manteniendo hhinc, hhsize y east constantes. east: −106.62 (este vs. no este). El simple era size = 800.98 + 0.00825·hhinc (R² 0.2299); ΔR² = 0.2135." });
+
+  /* ===== T10 ===== */
+  Q({ id:"t10-c1", topic:"t10", type:"calc", points:1,
+    prompt:"recode sexo (2=0) (1=1), generate(hombre). Si sexo vale 2, ¿qué vale hombre? Si sexo vale 1, ¿qué vale hombre? Responda los dos números en ese orden.",
+    expected:{ numbers:[0, 1], tol:0 },
+    explain:"(2=0) (1=1): el código 2 pasa a 0 y el 1 pasa a 1. Así se arma una dummy 0/1." });
+  Q({ id:"t10-c2", topic:"t10", type:"calc", points:1,
+    prompt:"gen dummy = (var == 3) if !missing(var). Si var = 3, dummy = ? Si var = 5, dummy = ? Dos enteros.",
+    expected:{ numbers:[1, 0], tol:0 },
+    explain:"La condición (var == 3) vale 1 cuando es verdadera y 0 cuando es falsa. Los missing se dejan missing." });
+  Q({ id:"t10-i1", topic:"t10", type:"interp", points:2,
+    prompt:"En el examen piden «guardar». ¿Qué archivo se guarda y por qué no el .dta? Responda en una o dos frases.",
+    keywords:[["do-file",".do","do file"],["dta","base"]],
+    explain:"Se guarda el do-file (.do), no la base (.dta). El .do reproduce la limpieza y el análisis; el .dta solo es el estado de los datos." });
+  Q({ id:"t10-i2", topic:"t10", type:"interp", points:2,
+    prompt:"¿Para qué sirve encode var, gen(nueva) frente a una variable de texto (p. ej. nombres de escuela)?",
+    keywords:[["encode"],["numer","etiqueta","label"],["texto","string"]],
+    explain:"encode convierte texto a numérica con etiquetas (label values), necesaria para regress i.var o tab. No es lo mismo que destring (que exige dígitos)." });
+  Q({ id:"t10-h1", topic:"t10", type:"hypo", points:2,
+    prompt:"Después de crear la dummy hombre (1 = hombre, 0 = mujer), se compara Math. Redacte H0 y H1 de dos colas para la diferencia de medias poblacionales.",
+    hypo:{ param:"mu", h0eq:true, context:["0"] },
+    explain:"H0: μhombres − μmujeres = 0. H1: μhombres − μmujeres ≠ 0. Las hipótesis siguen siendo sobre μ, no sobre la dummy." });
+  Q({ id:"t10-k1", topic:"t10", type:"cmd", points:1,
+    prompt:"Escriba un comando para crear una dummy de campus igual a 1 cuando live == 1, respetando missing.",
+    cmd:[["gen","generate"],["missing","!missing"]],
+    explain:"gen campus = (live == 1) if !missing(live)" });
+  Q({ id:"t10-s1", topic:"t10", type:"stata", points:1,
+    prompt:"Tras recode, tab hombre muestra 0 y 1. ¿Cuántas categorías tiene la dummy? ¿Qué comando pondría etiquetas «mujer» y «hombre»?",
+    stata:`. recode sexo (2=0) (1=1), generate(hombre)\n. tab hombre, missing\n     hombre |      Freq.\n          0 |          .\n          1 |          .\n     (salida de práctica: solo importan los códigos 0 y 1)`,
+    expected:{ numbers:[2], tol:0 },
+    keywords:[["label"]],
+    explain:"Dos categorías (0 y 1). Luego: label define sexolbl 0 «mujer» 1 «hombre»  y  label values hombre sexolbl. Las frecuencias no se inventan: en el examen salen de su base." });
+
+  /* ===== T11 ===== */
+  Q({ id:"t11-c1", topic:"t11", type:"calc", points:1,
+    prompt:"base5: summarize Math reporta n = 296 (no 307). ¿Cuántos missing de Math hay si la base tiene 307 observaciones?",
+    expected:{ numbers:[11], tol:0 },
+    explain:"307 − 296 = 11 missing en Math. Siempre compare Obs de summarize con el n de la base." });
+  Q({ id:"t11-c2", topic:"t11", type:"calc", points:1,
+    prompt:"Un gráfico de barras pide blabel(bar, format(%4.1f)) sobre el 78.83% In state. ¿Con un decimal, cómo se vería 78.83? Un decimal.",
+    expected:{ numbers:[78.8], tol:0.05 },
+    explain:"%4.1f redondea a un decimal: 78.8. El valor de referencia del curso sigue siendo 78.83%." });
+  Q({ id:"t11-i1", topic:"t11", type:"interp", points:2,
+    prompt:"Un histograma de una cuantitativa tiene cola larga a la derecha. Nombre el tipo de asimetría y dé el comando de histograma con porcentajes y curva normal.",
+    keywords:[["positiva","derecha"],["histogram"],["percent"],["normal"]],
+    explain:"Cola a la derecha = asimetría positiva. Comando: histogram var, percent normal. Hay que añadir título, subtítulo, leyenda y nota con fuente." });
+  Q({ id:"t11-i2", topic:"t11", type:"interp", points:2,
+    prompt:"Liste los cuatro elementos de presentación que el examen exige en todo gráfico.",
+    keywords:[["titulo"],["subtitulo"],["leyenda"],["nota","fuente"]],
+    explain:"Título, subtítulo, leyenda y nota con la fuente son obligatorios." });
+  Q({ id:"t11-h1", topic:"t11", type:"hypo", points:2,
+    prompt:"StudyTime tiene media 7.31 horas. Redacte H0 y H1 a dos colas para μ = 7 horas.",
+    hypo:{ param:"mu", h0eq:true, context:["7"] },
+    explain:"H0: μ = 7. H1: μ ≠ 7. El IC 95% [6.81; 7.82] contiene 7 ⇒ no se rechazaría H0 a α = 0.05." });
+  Q({ id:"t11-k1", topic:"t11", type:"cmd", points:1,
+    prompt:"Comando de barras con porcentajes según la categoría de una variable, con etiqueta numérica de un decimal.",
+    cmd:[["graph"],["bar"],["percent"],["over"]],
+    explain:"graph bar (percent), over(var)  y  blabel(bar, format(%4.1f))" });
+  Q({ id:"t11-s1", topic:"t11", type:"stata", points:1,
+    prompt:"¿Cuál es la media de StudyTime en la salida? 2 decimales. Unidades: horas.",
+    stata:`. summarize StudyTime, detail\n                     StudyTime\n-------------------------------------------------------------\n      Percentiles      Smallest\n 50%        6.5\n 75%        9\n     Mean = 7.31     Std. Dev. = .\n     Obs  = 307`,
+    expected:{ numbers:[7.31], tol:0.005 },
+    explain:"Mean = 7.31 horas. El IC 95% de esa media es [6.81; 7.82] (tema 3)." });
+
+  /* ===== T12 ===== */
+  Q({ id:"t12-c1", topic:"t12", type:"calc", points:1,
+    prompt:"Base FINAID (50 estudiantes): reporte r(FINAID, PARENT) con 4 decimales y signo, en el espíritu «VAR1 y VAR2 r=…».",
+    expected:{ numbers:[-0.8043], tol:0.00005 },
+    explain:"FINAID y PARENT r=-0.8043 (p < 0.001): asociación lineal fuerte y negativa, significativa." });
+  Q({ id:"t12-c2", topic:"t12", type:"calc", points:1,
+    prompt:"r(FINAID, HSRANK) y r(HSRANK, PARENT). Reporte ambos con 4 decimales, en ese orden.",
+    expected:{ numbers:[0.2320, 0.0975], tol:0.00008 },
+    explain:"FINAID y HSRANK r=0.2320 (p = 0.105, no significativa). HSRANK y PARENT r=0.0975 (p = 0.501, no significativa)." });
+  Q({ id:"t12-i1", topic:"t12", type:"interp", points:2,
+    prompt:"Interprete r(FINAID, PARENT) = −0.8043, p < 0.001. Incluya la plantilla de r y la advertencia de causalidad. FINAID y PARENT en dólares.",
+    keywords:[["finaid"],["parent"],["-0.8043","-0.80"],["causal"]],
+    explain:"FINAID y PARENT r=-0.8043. Hay asociación lineal negativa fuerte y significativa (p < 0.001): a mayor PARENT, menor FINAID en la muestra. La correlación no implica causalidad." });
+  Q({ id:"t12-i2", topic:"t12", type:"interp", points:2,
+    prompt:"r(FINAID, HSRANK) = 0.2320, p = 0.105, α = 0.05. ¿Es significativa? Concluya sin «aceptar H0».",
+    keywords:[["no"],["signific"],["0.105"],["0.05"]],
+    forbidden:[["acepto h0"],["acepta h0"]],
+    explain:"p = 0.105 > 0.05: la correlación no es significativa. No se rechaza H0: ρ = 0. No hay evidencia suficiente de asociación lineal poblacional entre FINAID y HSRANK." });
+  Q({ id:"t12-h1", topic:"t12", type:"hypo", points:2,
+    prompt:"Redacte H0 y H1 (dos colas) para la correlación poblacional entre FINAID y PARENT. Si no usa ρ, diga H0: no hay asociación lineal (parámetro de correlación = 0).",
+    hypo:{ param:"rho", h0eq:true, context:["0"] },
+    explain:"H0: ρ = 0. H1: ρ ≠ 0. (Equivalente: no hay / sí hay asociación lineal poblacional.)" });
+  Q({ id:"t12-k1", topic:"t12", type:"cmd", points:1,
+    prompt:"Comando de Stata para correlaciones con p-valores y estrellas a 0.05 entre FINAID y PARENT.",
+    cmd:[["pwcorr"],["sig"],["star"]],
+    explain:"pwcorr FINAID PARENT, sig star(.05). Alternativa: correlate FINAID PARENT y display r(rho)." });
+  Q({ id:"t12-s1", topic:"t12", type:"stata", points:1,
+    prompt:"Lea r y p de FINAID y PARENT. ¿Es significativa a 0.05?",
+    stata:`. pwcorr FINAID PARENT HSRANK, sig star(.05)\n             |   FINAID   PARENT   HSRANK\n    FINAID   |   1.0000\n    PARENT   |  -0.8043*  1.0000\n             |   0.0000\n    HSRANK   |   0.2320   0.0975   1.0000\n             |   0.105    0.501`,
+    expected:{ numbers:[-0.8043], tol:0.0001 },
+    keywords:[["signific"]],
+    explain:"FINAID y PARENT r=-0.8043, p = 0.000 < 0.05 (estrella): significativa. HSRANK no tiene estrella con FINAID ni con PARENT." });
+
+  const KEY = "adm2003-progreso-v1";
+  const POINTS_MAP = { calc:1, interp:2, hypo:2, cmd:1, stata:1 };
+
+  function defaultState() {
+    return {
+      temas: Object.fromEntries(TEMAS.map(t => [t.id, { vistas: {}, correctas: {}, intentos: 0, aciertos: 0 }])),
+      dominar: {},
+      examenes: []
+    };
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return defaultState();
+      const s = JSON.parse(raw);
+      if (!s.temas || !s.dominar) return defaultState();
+      return s;
+    } catch (e) { return defaultState(); }
+  }
+  function saveState() { localStorage.setItem(KEY, JSON.stringify(state)); }
+  let state = loadState();
+
+  function fold(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function nums(s) {
+    const out = [];
+    const re = /[-+]?\d[\d.,]*/g;
+    let m;
+    const t = String(s || "").replace(/,/g, "");
+    while ((m = re.exec(t))) {
+      const v = parseFloat(m[0]);
+      if (!Number.isNaN(v)) out.push(v);
+    }
+    return out;
+  }
+  function close(a, b, tol) {
+    const t = (tol == null ? 0.02 : tol);
+    return Math.abs(a - b) <= t || (Math.abs(b) > 1 && Math.abs(a - b) / Math.abs(b) <= Math.max(t / Math.abs(b), 0.002));
+  }
+  function hasAllNums(answer, expected) {
+    if (!expected || !expected.numbers) return null;
+    const got = nums(answer);
+    const need = expected.numbers;
+    const tol = expected.tol;
+    let ok = 0;
+    const used = new Set();
+    need.forEach(n => {
+      const idx = got.findIndex((g, i) => !used.has(i) && close(g, n, tol));
+      if (idx >= 0) { used.add(idx); ok++; }
+    });
+    if (ok === need.length) return "ok";
+    if (ok > 0) return "parcial";
+    return "bad";
+  }
+  function keywordScore(answer, groups, forbidden) {
+    const f = fold(answer);
+    if (forbidden && forbidden.some(g => g.some(w => f.includes(fold(w))))) return { mark:"bad", hit:0, need:(groups||[]).length, forbid:true };
+    if (!groups || !groups.length) return { mark:null, hit:0, need:0 };
+    let hit = 0;
+    groups.forEach(g => { if (g.some(w => f.includes(fold(w)))) hit++; });
+    if (hit === groups.length) return { mark:"ok", hit, need:groups.length };
+    if (hit >= Math.ceil(groups.length * 0.5)) return { mark:"parcial", hit, need:groups.length };
+    return { mark:"bad", hit, need:groups.length };
+  }
+  function gradeHypo(answer, spec) {
+    const f = fold(answer);
+    if (/acepto h0|aceptar h0|se acepta h0/.test(f)) return { mark:"bad", why:"Nunca se escribe «acepto H0»." };
+    const hasH0 = /\bh0\b|hipotesis nula/.test(f);
+    const hasH1 = /\bh1\b|ha\b|hipotesis alternativa/.test(f);
+    const hasXbar = /x\s*barra|media muestral\s*=/.test(f) && !/no.*x|nunca.*x/.test(f);
+    const mu = /mu\b|μ/.test(f) || f.includes("promedio poblacional") || f.includes("medias poblacionales");
+    const ppar = /(^|[^a-z])p\s*[=≠<>]|proporcion poblacional/.test(f);
+    const rho = /rho|ρ|correlacion poblacional/.test(f);
+    const bpar = /\bb[0-9₁]\b|\bbeta|\bb_/.test(f) || f.includes("b1") || f.includes("b_parent") || f.includes("b_male");
+    const indep = /independ/.test(f);
+    let paramOk = false;
+    if (spec.param === "mu") paramOk = mu;
+    else if (spec.param === "p") paramOk = ppar || (f.includes("p =") || f.includes("p=") || /p\s*=\s*0/.test(f));
+    else if (spec.param === "rho") paramOk = rho || /=\s*0/.test(f);
+    else if (spec.param === "b") paramOk = bpar || /=\s*0/.test(f);
+    else if (spec.param === "indep") paramOk = indep;
+    const eq = /h0[^\n]{0,40}=/.test(f) || /=\s*0/.test(f) || /=\s*75/.test(f) || /=\s*7/.test(f) || /=\s*0\.5/.test(f) || /independ/.test(f);
+    if (hasXbar && spec.param === "mu") return { mark:"bad", why:"Las hipótesis van sobre μ, no sobre x̄." };
+    const ctx = (spec.context || []).some(c => f.includes(fold(String(c))));
+    const core = hasH0 && hasH1 && paramOk && (spec.h0eq ? eq : true);
+    if (core && ctx) return { mark:"ok" };
+    if ((hasH0 && hasH1 && paramOk) || (hasH0 && paramOk && ctx)) return { mark:"parcial" };
+    return { mark:"bad" };
+  }
+  function gradeCmd(answer, groups) {
+    const f = fold(answer).replace(/:/g, " ");
+    let hit = 0;
+    groups.forEach(g => { if (g.some(w => f.includes(fold(w)))) hit++; });
+    if (hit === groups.length) return "ok";
+    if (hit >= groups.length - 1 && hit > 0) return "parcial";
+    return "bad";
+  }
+  function combineMarks(arr) {
+    const useful = arr.filter(m => m && m !== "skip");
+    if (!useful.length) return "bad";
+    if (useful.every(m => m === "ok")) return "ok";
+    if (useful.some(m => m === "ok" || m === "parcial")) return useful.includes("bad") || useful.includes("parcial") ? "parcial" : "ok";
+    return "bad";
+  }
+  function grade(q, answer) {
+    const a = String(answer || "").trim();
+    if (!a) return { mark:"bad", why:"En blanco." };
+    const parts = [];
+    if (q.expected) parts.push(hasAllNums(a, q.expected));
+    if (q.keywords) parts.push(keywordScore(a, q.keywords, q.forbidden).mark);
+    if (q.forbidden && !q.keywords) parts.push(keywordScore(a, [["x"]], q.forbidden).forbid ? "bad" : "skip");
+    if (q.type === "hypo" && q.hypo) parts.push(gradeHypo(a, q.hypo).mark);
+    if (q.cmd) parts.push(gradeCmd(a, q.cmd));
+    if (q.forbidden && keywordScore(a, [], q.forbidden).forbid) return { mark:"bad", why:"No se debe escribir «acepto H0»." };
+    let mark = combineMarks(parts);
+    if (q.type === "interp" && q.keywords && mark === "ok") {
+      const f = fold(a);
+      const short = a.length < 40;
+      if (short) mark = "parcial";
+      if (!/[a-záéíóú]/.test(f)) mark = "parcial";
+    }
+    return { mark };
+  }
+
+  function qById(id) { return BANK.find(q => q.id === id); }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function pickExam() {
+    const n = 10 + Math.floor(Math.random() * 6);
+    const types = ["calc", "interp", "hypo", "cmd", "stata"];
+    const chosen = [];
+    const used = new Set();
+    types.forEach(t => {
+      const pool = shuffle(BANK.filter(q => q.type === t && !used.has(q.id)));
+      if (pool[0]) { chosen.push(pool[0]); used.add(pool[0].id); }
+    });
+    const rest = shuffle(BANK.filter(q => !used.has(q.id)));
+    const topicCount = {};
+    chosen.forEach(q => { topicCount[q.topic] = (topicCount[q.topic] || 0) + 1; });
+    for (const q of rest) {
+      if (chosen.length >= n) break;
+      if ((topicCount[q.topic] || 0) >= 2) continue;
+      chosen.push(q); used.add(q.id); topicCount[q.topic] = (topicCount[q.topic] || 0) + 1;
+    }
+    for (const q of rest) {
+      if (chosen.length >= n) break;
+      if (used.has(q.id)) continue;
+      chosen.push(q); used.add(q.id);
+    }
+    return shuffle(chosen).slice(0, n);
+  }
+
+  function renderTheoryNav() {
+    const nav = document.getElementById("theory-nav");
+    const box = document.getElementById("theory-articles");
+    nav.innerHTML = "";
+    box.innerHTML = TEMAS.map((t, i) => {
+      const th = TEORIA[t.id];
+      return `<article class="tema${i===0?" visible":""}" data-tema="${t.id}">
+        <h3>${t.id.toUpperCase()}. ${t.nombre}</h3>
+        <div class="cards">
+          <div class="fact"><strong>Idea clave.</strong> ${th.idea}</div>
+          <div class="fact"><strong>Fórmula.</strong> ${th.formula}</div>
+          <div class="fact"><strong>Comando Stata.</strong> <code>${th.stata}</code></div>
+          <div class="fact"><strong>Plantilla de interpretación.</strong> ${th.plantilla}</div>
+          <div class="fact"><strong>Errores comunes.</strong><ul class="errores">${th.errores.map(e => `<li>${e}</li>`).join("")}</ul></div>
+        </div>
+      </article>`;
+    }).join("");
+    TEMAS.forEach((t, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t.id.toUpperCase();
+      b.title = t.nombre;
+      if (i === 0) b.classList.add("active");
+      b.addEventListener("click", () => {
+        nav.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        box.querySelectorAll("article.tema").forEach(a => a.classList.toggle("visible", a.dataset.tema === t.id));
+        if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]);
+      });
+      nav.appendChild(b);
+    });
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]);
+  }
+
+  function pctTema(id) {
+    const tot = BANK.filter(q => q.topic === id).length;
+    const ok = Object.keys(state.temas[id]?.correctas || {}).length;
+    return tot ? Math.round(100 * ok / tot) : 0;
+  }
+  function renderProgress() {
+    const el = document.getElementById("barras-temas");
+    el.innerHTML = TEMAS.map(t => {
+      const p = pctTema(t.id);
+      const tot = BANK.filter(q => q.topic === t.id).length;
+      const ok = Object.keys(state.temas[t.id]?.correctas || {}).length;
+      return `<div class="topic-card"><header><span>${t.id.toUpperCase()} · ${t.nombre}</span><span>${p}%</span></header>
+        <div class="bar"><span style="width:${p}%"></span></div>
+        <div class="hint">${ok}/${tot} preguntas correctas al menos una vez</div></div>`;
+    }).join("");
+    const exams = state.examenes || [];
+    const last = exams[exams.length - 1];
+    document.getElementById("resumen-progreso").textContent = exams.length
+      ? `Exámenes calificados: ${exams.length}. Último puntaje: ${last.score} / ${last.total} (${last.markOk} correctas, ${last.markParcial} parciales, ${last.markBad} incorrectas).`
+      : "Aún no hay exámenes calificados. El porcentaje por tema sube cuando acierta (correcta) una pregunta de ese tema.";
+    const pending = Object.values(state.dominar).filter(d => (d.streak || 0) < 2).length;
+    document.getElementById("n-dominar").textContent = pending;
+  }
+
+  function go(sec) {
+    ["inicio","teoria","examen","dominar"].forEach(s => {
+      document.getElementById("sec-" + s).classList.toggle("hidden", s !== sec);
+    });
+    document.querySelectorAll("header nav button").forEach(b => b.classList.toggle("active", b.dataset.go === sec));
+    if (sec === "inicio") renderProgress();
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise();
+  }
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+    const s = b.dataset.go;
+    go(s);
+    if (s === "examen" && b.classList.contains("btn") && !currentExam.length) nuevoExamen();
+  }));
+
+  let currentExam = [];
+  let examMode = "practica";
+  let graded = false;
+
+  function puntoLabel(n) { return n === 1 ? "1 punto" : n + " puntos"; }
+  function renderQuestion(q, i, readonly) {
+    const n = i + 1;
+    const st = q.stata ? `<pre class="stata">${q.stata.replace(/</g,"&lt;")}</pre>` : "";
+    return `<div class="pregunta" data-id="${q.id}">
+      <h3>Pregunta ${n} (${puntoLabel(q.points || POINTS_MAP[q.type] || 1)})</h3>
+      <p>${q.prompt}</p>
+      ${st}
+      ${q.hint ? `<p class="hint">${q.hint}</p>` : ""}
+      <textarea ${readonly?"disabled":""} placeholder="Escriba aquí su respuesta"></textarea>
+      <div class="fb"></div>
+    </div>`;
+  }
+
+  function nuevoExamen() {
+    examMode = "practica";
+    graded = false;
+    currentExam = pickExam();
+    const total = currentExam.reduce((s, q) => s + (q.points || 1), 0);
+    document.getElementById("exam-title").textContent = "Examen de práctica — ADM 2003";
+    document.getElementById("exam-meta").textContent = `Puntaje total: ${total} puntos. Responda con punto decimal, unidades y contexto. No escriba «acepto H0». Hipótesis sobre μ o p. ${currentExam.length} preguntas.`;
+    document.getElementById("exam-body").innerHTML = currentExam.map((q, i) => renderQuestion(q, i, false)).join("");
+    document.getElementById("exam-score").innerHTML = "";
+    document.getElementById("btn-calificar").disabled = false;
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById("exam-body")]);
+  }
+
+  function registerResult(q, mark) {
+    const t = state.temas[q.topic] || (state.temas[q.topic] = { vistas:{}, correctas:{}, intentos:0, aciertos:0 });
+    t.intentos++;
+    t.vistas[q.id] = true;
+    if (mark === "ok") {
+      t.aciertos++;
+      t.correctas[q.id] = true;
+      if (state.dominar[q.id]) {
+        const d = state.dominar[q.id];
+        d.streak = (d.streak || 0) + 1;
+        if (d.streak >= 2) delete state.dominar[q.id];
+        else state.dominar[q.id] = d;
+      }
+    } else {
+      state.dominar[q.id] = { streak: 0 };
+    }
+  }
+
+  function calificar(containerSel, list, after) {
+    const root = document.querySelector(containerSel);
+    let pts = 0, tot = 0, ok = 0, par = 0, bad = 0;
+    list.forEach((q, i) => {
+      const block = root.querySelectorAll(".pregunta")[i];
+      const text = block.querySelector("textarea").value;
+      const g = grade(q, text);
+      const p = q.points || 1;
+      tot += p;
+      if (g.mark === "ok") { pts += p; ok++; }
+      else if (g.mark === "parcial") { pts += p / 2; par++; }
+      else bad++;
+      registerResult(q, g.mark);
+      const label = g.mark === "ok" ? "correcta" : g.mark === "parcial" ? "parcial" : "incorrecta";
+      const cls = g.mark === "ok" ? "ok" : g.mark === "parcial" ? "parcial" : "bad";
+      block.querySelector("textarea").disabled = true;
+      block.querySelector(".fb").innerHTML = `<div class="feedback ${cls}">
+        <span class="badge ${cls}">${label}</span>
+        ${g.why ? `<p>${g.why}</p>` : ""}
+        <p><strong>Explicación / respuesta de referencia.</strong> ${q.explain}</p>
+      </div>`;
+    });
+    saveState();
+    renderProgress();
+    if (after) after({ pts, tot, ok, par, bad });
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([root]);
+  }
+
+  document.getElementById("btn-nuevo").addEventListener("click", nuevoExamen);
+  document.getElementById("btn-calificar").addEventListener("click", () => {
+    if (!currentExam.length || graded) return;
+    graded = true;
+    calificar("#exam-body", currentExam, ({ pts, tot, ok, par, bad }) => {
+      state.examenes.push({ score: Math.round(pts * 100) / 100, total: tot, markOk: ok, markParcial: par, markBad: bad, n: currentExam.length, at: Date.now() });
+      saveState();
+      document.getElementById("exam-score").innerHTML = `<p class="scorebox">Puntaje: <strong>${Math.round(pts*100)/100} / ${tot}</strong> · ${ok} correctas, ${par} parciales, ${bad} incorrectas. Las falladas pasan a Dominar.</p>`;
+      document.getElementById("btn-calificar").disabled = true;
+      renderProgress();
+    });
+  });
+
+  function pendingDominar() {
+    return Object.keys(state.dominar).filter(id => qById(id) && (state.dominar[id].streak || 0) < 2).map(qById);
+  }
+  document.getElementById("btn-dominar").addEventListener("click", () => {
+    const list = shuffle(pendingDominar());
+    const box = document.getElementById("dominar-body");
+    if (!list.length) {
+      box.innerHTML = "<p>No hay preguntas pendientes. Falla alguna en un examen para llenar esta cola. Cada una sale cuando la acierta dos veces seguidas.</p>";
+      return;
+    }
+    const session = list.slice(0, Math.min(8, list.length));
+    box.innerHTML = `<p class="hint">${list.length} pendientes en total. Sesión de ${session.length}. Racha actual por pregunta: se reinicia si falla o si es solo parcial.</p>` +
+      session.map((q, i) => renderQuestion(q, i, false)).join("") +
+      `<div class="actions"><button class="btn" type="button" id="btn-cal-dom">Calificar sesión</button></div><div id="dom-score"></div>`;
+    document.getElementById("btn-cal-dom").addEventListener("click", () => {
+      calificar("#dominar-body", session, ({ ok, par, bad }) => {
+        document.getElementById("dom-score").innerHTML = `<p class="scorebox">${ok} correctas (suman a la racha), ${par} parciales y ${bad} incorrectas (racha a 0). Pendientes ahora: ${pendingDominar().length}.</p>`;
+        document.getElementById("btn-cal-dom").disabled = true;
+      });
+    });
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([box]);
+  });
+
+  document.getElementById("btn-exportar").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state, bankSize: BANK.length }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "progreso-adm2003.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  document.getElementById("btn-reiniciar").addEventListener("click", () => {
+    if (!confirm("¿Borrar el progreso guardado en este navegador?")) return;
+    state = defaultState();
+    saveState();
+    renderProgress();
+  });
+
+  renderTheoryNav();
+  renderProgress();
+  window.__ADM = { BANK, TEMAS, grade, pickExam, nums, state, loadState, KEY, pendingDominar };
+  </script>
+</body>
+</html>
