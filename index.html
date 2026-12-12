@@ -137,6 +137,17 @@
     .feedback.parcial { background: var(--partial-bg); }
     .feedback.bad { background: var(--bad-bg); }
     .scorebox { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 1.1rem; }
+    .banner-use {
+      background: #243447; color: #f6f0e6; padding: 0.85rem 1rem; border-radius: 12px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.9rem;
+    }
+    .banner-use small { display: block; margin-top: 0.35rem; color: #d8cfc4; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .tipo-pill {
+      display: inline-block; background: #efe8dc; color: var(--navy);
+      font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.78rem;
+      padding: 0.2rem 0.55rem; border-radius: 999px; margin-right: 0.35rem;
+    }
+    textarea.paste { min-height: 120px; background: #f3f1ea; }
     footer {
       max-width: 1120px; margin: 0 auto; padding: 0 1.1rem 2rem;
       color: var(--muted); font-size: 0.82rem; font-family: ui-sans-serif, system-ui, sans-serif;
@@ -157,7 +168,8 @@
       <nav>
         <button type="button" data-go="inicio" class="active">Inicio</button>
         <button type="button" data-go="teoria">Teoría</button>
-        <button type="button" data-go="examen">Examen</button>
+        <button type="button" data-go="stata">Examen con Stata</button>
+        <button type="button" data-go="examen">Práctica</button>
         <button type="button" data-go="dominar">Dominar</button>
       </nav>
     </div>
@@ -171,13 +183,14 @@
           <p class="lede">Sitio para estudiar los 12 temas del curso: teoría corta, plantillas de interpretación y exámenes de práctica en el formato de la profesora. El progreso se guarda solo en este navegador.</p>
           <ol>
             <li>Lea la teoría del tema que le cueste (fórmula, Stata y errores comunes).</li>
-            <li>Genere un examen de 10 a 15 preguntas mezcladas. Escriba la respuesta completa, con unidades y contexto.</li>
-            <li>Revise la corrección (correcta / parcial / incorrecta) y pase las falladas a <em>Dominar</em> hasta acertarlas dos veces seguidas.</li>
+            <li>En <strong>Examen con Stata</strong> se elige una base y un tipo al azar. Abra la base con el comando indicado, calcule usted y escriba las respuestas (las claves no se muestran antes de calificar).</li>
+            <li>En <strong>Práctica</strong> hay un banco mezclado; en <em>Dominar</em> se repiten las falladas. Dominio en Stata: 90% o más dos veces seguidas en el mismo tipo.</li>
           </ol>
           <p><strong>Reglas que el sitio también califica:</strong> nunca «acepto H0»; hipótesis sobre \(\mu\) o \(p\), no sobre \(\bar{x}\); interpretaciones con contexto y unidades; punto decimal en los números.</p>
           <div class="actions">
-            <button class="btn" type="button" data-go="examen">Nuevo examen</button>
-            <button class="btn secondary" type="button" data-go="teoria">Ir a teoría</button>
+            <button class="btn" type="button" data-go="stata">Examen con Stata</button>
+            <button class="btn secondary" type="button" data-go="examen">Práctica</button>
+            <button class="btn ghost" type="button" data-go="teoria">Ir a teoría</button>
             <button class="btn ghost" type="button" id="btn-exportar">Exportar progreso</button>
             <button class="btn ghost" type="button" id="btn-reiniciar">Reiniciar progreso</button>
           </div>
@@ -186,9 +199,12 @@
           <h2>Progreso</h2>
           <p class="lede" id="resumen-progreso">Aún no hay intentos.</p>
           <p class="hint">Dominar pendientes: <strong id="n-dominar">0</strong></p>
+          <p class="hint" id="stata-mastery">Aún no hay exámenes con Stata.</p>
         </div>
       </div>
       <div class="progress-grid" id="barras-temas" style="margin-top:1rem"></div>
+      <h2 style="margin-top:1.4rem">Tipos de examen con Stata</h2>
+      <div class="progress-grid" id="barras-stata"></div>
     </section>
 
     <section id="sec-teoria" class="hidden">
@@ -196,6 +212,22 @@
         <h2>Teoría por tema</h2>
         <div class="theory-nav" id="theory-nav"></div>
         <div id="theory-articles"></div>
+      </div>
+    </section>
+
+    <section id="sec-stata" class="hidden">
+      <div class="panel">
+        <div class="exam-head">
+          <h2 id="stata-title">Examen con Stata</h2>
+          <p class="lede" id="stata-meta">Pulse «Nuevo examen»: se elige al azar una de las cinco bases y uno de los diez tipos. Abra la base en su computadora. Esta página no tiene los archivos .dta.</p>
+          <div class="actions">
+            <button class="btn" type="button" id="btn-stata-nuevo">Nuevo examen</button>
+            <button class="btn secondary" type="button" id="btn-stata-calificar" disabled>Calificar</button>
+            <button class="btn ghost" type="button" id="btn-stata-otro" disabled>Otro examen</button>
+          </div>
+        </div>
+        <div id="stata-body"></div>
+        <div id="stata-score"></div>
       </div>
     </section>
 
