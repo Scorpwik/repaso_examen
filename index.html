@@ -778,31 +778,36 @@
     data1: {
       id: "data1", label: "data 1 v.13.dta",
       use: 'use "data 1 v.13.dta", clear',
-      nota: "Primero corra el do-file 0 de limpieza (crea male, owner, east, casado). Variables: size (pies²), hhinc, hhsize, rooms, income, yedu, sex, mar, state, renttype, edu.",
+      marco: "Una inmobiliaria analiza el tamaño de las viviendas (size, en pies²) según ingreso del hogar (hhinc), personas (hhsize), cuartos (rooms), región (east) y si el hogar es dueño (owner). Antes de estimar, corra el do-file 0 de limpieza (crea male, owner, east, casado).",
+      nota: "Variables: size (pies²), hhinc, hhsize, rooms, income, yedu, sex, mar, state, renttype, edu. n de la base = 5,411; las regresiones de size usan n = 5,407.",
       types: ["ttest","chi2","regsimple","regmult","corr","clean","graph","interpout"]
     },
     finaid: {
       id: "finaid", label: "finaid_v13.dta",
       use: 'use "finaid_v13.dta", clear',
-      nota: "50 estudiantes. Variables: FINAID ($), HSRANK, MALE (1=hombre), PARENT ($).",
+      marco: "La oficina de ayuda financiera de una universidad quiere explicar el monto de ayuda (FINAID, en dólares) con el ranking de secundaria (HSRANK), la capacidad de los padres (PARENT, $) y el sexo (MALE: 1 = hombre).",
+      nota: "50 estudiantes. FINAID ($), HSRANK, MALE, PARENT ($).",
       types: ["regsimple","regmult","corr","clean","graph","interpout"]
     },
     campus: {
       id: "campus", label: "campus.dta",
       use: 'use "campus.dta", clear',
-      nota: "Puntajes English, Reading, Math, Writing. Female es texto (Female/Male; 9 faltantes): cree una dummy o use encode antes del ttest.",
+      marco: "La dirección académica compara puntajes de English, Reading, Math y Writing entre hombres y mujeres para decidir si hay brechas que merezcan un taller. Female es texto (Female/Male; 9 faltantes): cree una dummy o use encode antes del ttest.",
+      nota: "Stata calcula diff = grupo 0 − grupo 1. Si obtiene el signo contrario al de Hombre − Mujer, explíquelo; no se penaliza.",
       types: ["ic","ttest","clean","interpout"]
     },
     base5: {
       id: "base5", label: "base5.dta",
       use: 'use "base5.dta", clear',
-      nota: "307 estudiantes. State, Rank, LiveOnCampus, Smoking, Sex, Math, StudyTime (faltantes), Athlete, Height, Weight.",
+      marco: "Admisiones de una universidad (307 estudiantes) pide un informe sobre procedencia (State), residencia en campus, puntaje Math y horas de estudio (StudyTime) para la junta académica.",
+      nota: "State, Rank, LiveOnCampus, Smoking, Sex, Math, StudyTime, Athlete, Height, Weight. Math tiene n = 296; StudyTime n = 281.",
       types: ["ic","ttest","zpct","graph","clean","interpout"]
     },
     auto: {
       id: "auto", label: "auto (sysuse / webuse)",
       use: "sysuse auto, clear",
-      nota: "74 autos. price, mpg, weight, foreign (0 doméstico, 1 extranjero), rep78 (5 faltantes). Equivalente: webuse auto.",
+      marco: "Un concesionario compara autos nacionales y extranjeros (foreign: 0 = doméstico, 1 = extranjero) en rendimiento (mpg) y precio (price, dólares) para su catálogo.",
+      nota: "74 autos. price, mpg, weight, foreign, rep78 (5 faltantes; n = 69 en tablas de rep78). Equivalente: webuse auto.",
       types: ["ttest","chi2","regmult","zpct","graph","clean","interpout"]
     }
   };
@@ -852,11 +857,6 @@
     }
   };
 
-  function SQ(o) {
-    o.points = o.points == null ? 1 : o.points;
-    o.topic = o.topic || "t3";
-    return o;
-  }
   function ten(qs) {
     const s = qs.reduce((a, q) => a + (q.points || 1), 0);
     if (Math.abs(s - 10) < 0.001) return qs;
@@ -867,415 +867,1197 @@
     return qs;
   }
 
-  function qsIC(ds) {
-    const topic = "t3";
-    if (ds === "base5") {
-      const F = FACTS.base5;
-      return ten([
-        SQ({ id:"b5-ic-1", topic, type:"calc", prompt:"Con base5, calcule el intervalo de confianza al 95% de la media de StudyTime (horas). Formato exacto [LI; LS], dos decimales.", hint:"¿El intervalo incluye 7? (solo pístese; no escriba todavía la plantilla completa aquí si solo pide el intervalo.)", expected:{ numbers:[F.st.lo, F.st.hi], tol:0.01 }, cmdNeed:"ci means StudyTime, level(95)", correct:`[${F.st.lo}; ${F.st.hi}]`, explain:`n = 281 (7 faltantes). IC 95% = [${F.st.lo}; ${F.st.hi}] horas. Comando: ci means StudyTime, level(95).` }),
-        SQ({ id:"b5-ic-2", topic, type:"calc", prompt:"Calcule el porcentaje que vive On-campus y su IC 95%. Formato: dos decimales y % para el porcentaje, e intervalo [LI%; LS%].", expected:{ numbers:[F.camp.pct, F.camp.lo, F.camp.hi], tol:0.01 }, correct:`${F.camp.pct}%  [${F.camp.lo}%; ${F.camp.hi}%]`, explain:`122 de 307 = ${F.camp.pct}%. IC 95% [${F.camp.lo}%; ${F.camp.hi}%]. ci proportions (dummy 0/1) o prtest.` }),
-        SQ({ id:"b5-ic-3", topic, type:"interp", prompt:"Escriba la interpretación gerencial del IC de la media de StudyTime (plantilla: «Estoy un 95% confiado de que, en la población…») con unidades en horas. ¿El intervalo contiene 7?", hint:"¿Incluye el 0? No aplica a una media de horas; la pregunta útil es si contiene 7.", keywords:[["95"],["confiado","confianza"],["poblacion"],["horas","studytime"],["6.81"],["7.82"]], correct:"Estoy un 95% confiado de que, en la población, el promedio de StudyTime está entre 6.81 y 7.82 horas. Sí contiene 7.", explain:"Plantilla de media con unidades. El IC [6.81; 7.82] contiene 7 ⇒ a α = 0.05 no se rechaza μ = 7." }),
-        SQ({ id:"b5-ic-4", topic, type:"interp", prompt:"Interprete el IC del porcentaje On-campus. ¿Contiene 50%? ¿Qué implica para H0: p = 0.50?", keywords:[["95"],["poblacion"],["campus","porcentaje"],["34.27"],["45.21"],["50","0.5"]], forbidden:[["acepto h0"]], correct:"Estoy un 95% confiado de que, en la población, el porcentaje On-campus está entre 34.27% y 45.21%. No contiene 50%; se rechaza H0: p = 0.50.", explain:"No contiene 50%. Nunca «acepto H0»." }),
-        SQ({ id:"b5-ic-5", topic, type:"interp", prompt:"En una frase: si sube la confianza de 95% a 99%, ¿el IC de StudyTime se ensancha o se estrecha? No invente los límites del 99% (no están en el banco).", keywords:[["ensanch","mas ancho","ampli"]], correct:"Se ensancha.", explain:"Mayor confianza ⇒ intervalo más ancho. El banco no reporta el IC al 99% de StudyTime." }),
-        SQ({ id:"b5-ic-6", topic, type:"hypo", prompt:"Redacte H0 y H1 (dos colas) para: la proporción poblacional que vive On-campus es 0.50.", hypo:{ param:"p", h0eq:true, context:["0.5","0.50","50"] }, correct:"H0: p = 0.50. H1: p ≠ 0.50.", explain:"Hipótesis sobre p, no sobre p̂. H0 lleva =." }),
-        SQ({ id:"b5-ic-7", topic, type:"cmd", prompt:"Escriba el comando de Stata del IC al 95% de la media de StudyTime.", cmd:[["ci"],["means","mean"],["studytime"]], correct:"ci means StudyTime, level(95)", explain:"ci means StudyTime, level(95)." }),
-        SQ({ id:"b5-ic-8", topic, type:"stata", prompt:"Un compañero obtuvo esta salida. ¿Cuál es n de StudyTime y la media (2 decimales)?", stata:`. ci means StudyTime, level(95)\n    Variable |        Obs        Mean    [95% conf. interval]\n  StudyTime  |        281        7.31          6.81      7.82`, expected:{ numbers:[281, 7.31], tol:0.01 }, correct:"n = 281; media = 7.31 horas.", explain:"Obs = 281 (no 307). Mean = 7.31." }),
-        SQ({ id:"b5-ic-9", topic, type:"calc", prompt:"¿Cuál es n de StudyTime en el IC de la media? (el banco fija ese n de análisis)", expected:{ numbers:[281], tol:0 }, correct:"281", explain:"StudyTime: n = 281 (media 7.31, sd 4.30). La base tiene 307 observaciones en total." }),
-        SQ({ id:"b5-ic-10", topic, type:"cmd", prompt:"Comando para el IC de una proporción 0/1 (dummy de LiveOnCampus) al 95%.", cmd:[["ci"],["proportion","prtest"]], correct:"ci proportions oncamp, level(95)  (tras crear la dummy)", explain:"ci proportions var, level(95). La variable debe ser 0/1." })
-      ]);
-    }
-    const C = FACTS.campus;
-    return ten([
-      SQ({ id:"cp-ic-1", topic, type:"calc", prompt:"Campus: IC 95% de la diferencia de medias Hombres − Mujeres en Math. Formato [LI; LS], dos decimales.", expected:{ numbers:[C.mt.lo, C.mt.hi], tol:0.01, altNumbers:[-C.mt.hi, -C.mt.lo] }, correct:"[0.64; 3.81] (Hombre − Mujer). Si usó Mujer − Hombre: [−3.81; −0.64].", explain:"Math: [0.64; 3.81]. Si encode pone Female=0/Male=1, Stata hace grupo0 − grupo1 = Mujer − Hombre (signo opuesto); es correcto si lo justifica.", topic:"t3" }),
-      SQ({ id:"cp-ic-2", topic, type:"calc", prompt:"IC 95% de la diferencia Hombres − Mujeres en English. Formato [LI; LS].", expected:{ numbers:[C.en.lo, C.en.hi], tol:0.01, altNumbers:[-C.en.hi, -C.en.lo] }, correct:"[−1.40; 1.35]", explain:"English [−1.40; 1.35] contiene 0." }),
-      SQ({ id:"cp-ic-3", topic, type:"interp", prompt:"Interprete el IC de la diferencia promedio para Math. Plantilla de 95% de confianza en la población, unidades en puntos, y díga si contiene el 0.", keywords:[["95"],["confiado","confianza"],["poblacion"],["math","puntos"],["0","cero"]], correct:"Estoy un 95% confiado de que, en la población, la diferencia de Math (H − M) está entre 0.64 y 3.81 puntos. No contiene 0 ⇒ diferencia significativa.", explain:"No contiene 0; hombres mayores en Math (p = 0.006)." }),
-      SQ({ id:"cp-ic-4", topic, type:"interp", prompt:"Interprete el IC de English: ¿contiene 0? ¿Hay evidencia de diferencia?", keywords:[["english"],["cero","0"],["contiene","incluye"],["no se rechaza","no rechaza","no signific"]], forbidden:[["acepto h0"]], correct:"El IC [−1.40; 1.35] contiene 0; no se rechaza H0 de igualdad.", explain:"p = 0.974. No «acepto H0»." }),
-      SQ({ id:"cp-ic-5", topic, type:"interp", prompt:"Writing: interprete el signo de la diferencia Hombres − Mujeres y si el IC contiene 0.", keywords:[["writing","escritura"],["mujer"],["cero","0"]], correct:"Diferencia −4.60 [−5.58; −3.61]; no contiene 0; las mujeres tienen mayor Writing.", explain:"t ≈ −9.15, p < 0.001. Mujeres mayores." }),
-      SQ({ id:"cp-ic-6", topic, type:"hypo", prompt:"H0 y H1 a dos colas para la diferencia de medias poblacionales de Math entre hombres y mujeres.", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0. H1: μH − μM ≠ 0.", explain:"Sobre μ, no x̄." }),
-      SQ({ id:"cp-ic-7", topic, type:"cmd", prompt:"Comando ttest de Math por sexo con varianzas distintas, tras crear la dummy.", cmd:[["ttest"],["math"],["unequal"]], correct:"ttest Math, by(hombre) unequal", explain:"Welch: ttest Math, by(grupo) unequal. Stata: diff = grupo 0 − grupo 1." }),
-      SQ({ id:"cp-ic-8", topic, type:"stata", prompt:"Lea esta salida (Hombre − Mujer). ¿El IC de Reading contiene 0? ¿p?", stata:`. ttest Reading, by(sexo) unequal\nDiff (Hombre − Mujer) = -0.31\n[95% Conf. Interval] = [-1.79; 1.17]\nPr(|T| > |t|) = 0.680`, expected:{ numbers:[0.680], tol:0.001 }, keywords:[["contiene","incluye"],["0","cero"]], correct:"Sí contiene 0; p = 0.680.", explain:"Reading no significativa." }),
-      SQ({ id:"cp-ic-9", topic, type:"calc", prompt:"Media de Math de hombres y de mujeres (2 decimales), en ese orden.", expected:{ numbers:[C.mt.h, C.mt.w], tol:0.01 }, correct:"66.56 y 64.33 puntos.", explain:"H 66.56 / M 64.33. Diferencia +2.22." }),
-      SQ({ id:"cp-ic-10", topic, type:"calc", prompt:"IC 95% de Writing, Hombres − Mujeres, formato [LI; LS].", expected:{ numbers:[C.wr.lo, C.wr.hi], tol:0.01, altNumbers:[-C.wr.hi, -C.wr.lo] }, correct:"[−5.58; −3.61]", explain:"No contiene 0." })
-    ]);
+  function q(o) {
+    o.points = o.points == null ? 1 : o.points;
+    return o;
   }
-
-  function qsTtest(ds) {
-    const topic = "t5";
-    if (ds === "data1") {
-      const F = FACTS.data1;
-      return ten([
-        SQ({ id:"d1-t-1", topic, type:"cmd", prompt:"¿Qué prueba usa para comparar size entre Este y Oeste (muestras independientes, sin asumir varianzas iguales)? Escriba el comando (east = 1 Este).", cmd:[["ttest"],["size"],["unequal"]], correct:"ttest size, by(east) unequal", explain:"Welch. Antes: sdtest / robvar. diff = grupo 0 − grupo 1 (Oeste − Este si east=1 es Este)." }),
-        SQ({ id:"d1-t-2", topic, type:"hypo", prompt:"H0 y H1 (dos colas) para la diferencia de medias poblacionales de size entre Oeste y Este.", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μOeste − μEste = 0. H1: ≠ 0.", explain:"Parámetro μ, nunca x̄." }),
-        SQ({ id:"d1-t-3", topic, type:"calc", prompt:"Diferencia de medias Oeste − Este en size (pies²) y el estadístico t (2 decimales).", expected:{ numbers:[F.tSize.diff, F.tSize.t], tol:0.01, altNumbers:[-F.tSize.diff, -F.tSize.t] }, correct:"163.86 pies²; t = 12.50.", explain:"Oeste 1148.00 (n=4068) − Este 984.14 (n=1343). Si Stata da Este − Oeste, el signo se invierte; justifíquelo." }),
-        SQ({ id:"d1-t-4", topic, type:"calc", prompt:"Media de size en el Oeste y n de ese grupo.", expected:{ numbers:[F.tSize.west, F.tSize.nW], tol:0.01 }, correct:"1148.00 pies²; n = 4068.", explain:"Este: 984.14; n = 1343." }),
-        SQ({ id:"d1-t-5", topic, type:"interp", prompt:"Con p < 0.001 y α = 0.05, redacte la conclusión gerencial sobre size Este vs Oeste (pies²). ¿Rechaza H0?", keywords:[["rechaza"],["0.05"],["size","pies"],["oeste","este"]], forbidden:[["acepto h0"]], correct:"Se rechaza H0. El Oeste tiene casas más grandes en promedio (163.86 pies²).", explain:"t = 12.50, p < 0.001." }),
-        SQ({ id:"d1-t-6", topic, type:"interp", prompt:"hhinc por sexo (Mujer − Hombre, Welch). Interprete el signo de la diferencia y la decisión a α = 0.05.", keywords:[["hhinc","ingreso"],["mujer"],["hombre"],["rechaza"]], forbidden:[["acepto h0"]], correct:"Diferencia −3627.47: las mujeres tienen menor ingreso del hogar. p < 0.001, se rechaza H0.", explain:"t = −4.97. Medias income personal: mujeres 13844.56; hombres 29554.83 (otro modelo)." }),
-        SQ({ id:"d1-t-7", topic, type:"calc", prompt:"Diferencia Mujer − Hombre en hhinc y t (2 decimales).", expected:{ numbers:[F.tInc.diff, F.tInc.t], tol:0.01, altNumbers:[-F.tInc.diff, -F.tInc.t] }, correct:"−3627.47; t = −4.97.", explain:"Signo opuesto = Hombre − Mujer = +3627.47 si lo justifica." }),
-        SQ({ id:"d1-t-8", topic, type:"stata", prompt:"Lea p y la diferencia de size (Oeste − Este).", stata:`. ttest size, by(east) unequal\nDiff (Oeste − Este) = 163.86\nt = 12.50\nPr(|T| > |t|) = 0.0000`, expected:{ numbers:[163.86, 12.50], tol:0.01 }, correct:"diff = 163.86; t = 12.50; p < 0.001.", explain:"Se rechaza igualdad de size." }),
-        SQ({ id:"d1-t-9", topic, type:"interp", prompt:"Stata calcula diff = grupo 0 − grupo 1. Si east=1 es Este, ¿cómo lee Oeste − Este y el signo? Explique sin «acepto H0».", keywords:[["grupo","0","diff","signo"],["este","oeste"]], forbidden:[["acepto h0"]], correct:"diff = Oeste − Este si east=0 es Oeste. El signo se alinea con esa resta.", explain:"ttest size, by(east) unequal." }),
-        SQ({ id:"d1-t-10", topic, type:"hypo", prompt:"H0 y H1 para hhinc: el ingreso medio poblacional de mujeres es menor que el de hombres (una cola).", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μM − μH = 0 (o ≥ 0). H1: μM − μH < 0.", explain:"Una cola porque el enunciado dice «menor»." })
-      ]);
-    }
-    if (ds === "campus") {
-      const C = FACTS.campus;
-      return ten([
-        SQ({ id:"cp-t-1", topic, type:"cmd", prompt:"Female es texto. ¿Qué comando usaría para pasarla a numérica con etiquetas, o para crear una dummy hombre?", cmd:[["encode","gen","generate"]], correct:"encode Female, gen(sexo)  o  gen hombre = (Female==\"Male\") if !missing(Female)", explain:"Luego ttest var, by(sexo) unequal." }),
-        SQ({ id:"cp-t-2", topic, type:"hypo", prompt:"H0 y H1 dos colas: Math, hombres vs mujeres.", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0. H1: ≠ 0.", explain:"μ, no x̄." }),
-        SQ({ id:"cp-t-3", topic, type:"calc", prompt:"Diferencia Hombres − Mujeres en Math y p-valor (3 decimales).", expected:{ numbers:[C.mt.d, C.mt.p], tol:0.01, altNumbers:[-C.mt.d] }, correct:"+2.22; p = 0.006.", explain:"Significativa. Hombres mayores. Signo opuesto aceptado si justifica Stata 0−1." }),
-        SQ({ id:"cp-t-4", topic, type:"calc", prompt:"Writing: diferencia H − M, t y p.", expected:{ numbers:[C.wr.d, C.wr.t], tol:0.01, altNumbers:[-C.wr.d, -C.wr.t] }, correct:"−4.60; t ≈ −9.15; p < 0.001.", explain:"Mujeres mayores en Writing." }),
-        SQ({ id:"cp-t-5", topic, type:"interp", prompt:"Interprete el IC de Math [calcule en Stata] y díga si contiene 0. Plantilla de 95% en la población, puntos.", keywords:[["95"],["poblacion"],["math"],["cero","0"]], correct:"IC [0.64; 3.81] no contiene 0. Hombres +2.22 puntos.", explain:"p = 0.006. Se rechaza H0." }),
-        SQ({ id:"cp-t-6", topic, type:"interp", prompt:"English: p y decisión a α = 0.05. Sin «acepto H0».", keywords:[["english"],["no se rechaza","no rechaza","no signific"],["0.05"]], forbidden:[["acepto h0"]], correct:"p = 0.974 > 0.05: no se rechaza H0.", explain:"Medias 82.73 vs 82.75. IC contiene 0." }),
-        SQ({ id:"cp-t-7", topic, type:"interp", prompt:"Reading: ¿hay evidencia de diferencia? Justifique con p y el 0 del IC.", keywords:[["reading"],["0.68","0.680"],["cero","0"]], forbidden:[["acepto h0"]], correct:"p = 0.680; IC [−1.79; 1.17] contiene 0; no se rechaza H0.", explain:"NO significativa." }),
-        SQ({ id:"cp-t-8", topic, type:"stata", prompt:"Según la salida, ¿quién tiene mayor Math y por cuánto?", stata:`. ttest Math, by(hombre) unequal\nDiff (Hombre − Mujer) = 2.22\n[95% Conf. Interval] = [0.64; 3.81]\nPr(|T| > |t|) = 0.006`, expected:{ numbers:[2.22], tol:0.01 }, keywords:[["hombre"]], correct:"Hombres +2.22 puntos.", explain:"IC no contiene 0." }),
-        SQ({ id:"cp-t-9", topic, type:"cmd", prompt:"Comando ttest de Writing por grupo, Welch.", cmd:[["ttest"],["writing"],["unequal"]], correct:"ttest Writing, by(hombre) unequal", explain:"Lea la fila de Ha que coincide con su H1." }),
-        SQ({ id:"cp-t-10", topic, type:"calc", prompt:"Medias de Writing: hombres y mujeres (2 decimales).", expected:{ numbers:[C.wr.h, C.wr.w], tol:0.01 }, correct:"77.14 y 81.73.", explain:"Mujeres más alto." })
-      ]);
-    }
-    if (ds === "base5") {
-      const M = FACTS.base5.math;
-      return ten([
-        SQ({ id:"b5-t-1", topic, type:"calc", prompt:"Medias de Math por sexo: hombres y mujeres (2 decimales) y sus n.", expected:{ numbers:[M.h, M.w, M.nh, M.nw], tol:0.01 }, correct:"H 66.65 (n=141); M 64.54 (n=155).", explain:"El banco no reporta el p-valor de este ttest; no lo invente." }),
-        SQ({ id:"b5-t-2", topic, type:"hypo", prompt:"H0 y H1 dos colas para Math entre sexos.", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0.", explain:"μ." }),
-        SQ({ id:"b5-t-3", topic, type:"cmd", prompt:"Comando ttest de Math por Sex.", cmd:[["ttest"],["math"],["by"]], correct:"ttest Math, by(Sex)  o unequal", explain:"Si Sex es texto, encode primero." }),
-        SQ({ id:"b5-t-4", topic, type:"interp", prompt:"Compare las dos medias de Math (puntos) en una frase de contexto. No afirme un p-valor que el banco no da.", keywords:[["math"],["hombre","hombres"],["mujer"],["66.65","66.6"],["64.54","64.5"]], correct:"Los hombres tienen media 66.65 y las mujeres 64.54 puntos (n 141 y 155).", explain:"Sin p en el banco: no concluya significancia." }),
-        SQ({ id:"b5-t-5", topic, type:"calc", prompt:"Media y sd de Math (muestra completa con n de Math).", expected:{ numbers:[M.mean, M.sd, M.n], tol:0.01 }, correct:"65.55; 8.16; n=296.", explain:"summarize Math." }),
-        SQ({ id:"b5-t-6", topic, type:"stata", prompt:"Lea medias de Math por sexo.", stata:`. by Sex: summarize Math\nHombres: mean 66.65  n=141\nMujeres: mean 64.54  n=155`, expected:{ numbers:[66.65, 64.54], tol:0.01 }, correct:"66.65 y 64.54.", explain:"n 141 y 155." }),
-        SQ({ id:"b5-t-7", topic, type:"interp", prompt:"¿Para qué sirve sdtest (o robvar) antes del ttest de Math por sexo? ¿Qué decide si p > 0.05?", keywords:[["varianza"],["unequal","igual","0.05"]], correct:"Si p > 0.05 no se rechaza igualdad de varianzas y puede omitir unequal.", explain:"sdtest Math, by(Sex). El banco no trae ese p: no lo invente." }),
-        SQ({ id:"b5-t-8", topic, type:"interp", prompt:"¿Por qué no debe «aceptar H0» aunque las medias se parezcan?", keywords:[["no se rechaza","no rechaza","no acept"]], forbidden:[["acepto h0"]], correct:"A lo sumo no se rechaza H0; nunca se acepta.", explain:"Regla del curso." }),
-        SQ({ id:"b5-t-9", topic, type:"hypo", prompt:"H0: el promedio poblacional de Math es 75. Dos colas.", hypo:{ param:"mu", h0eq:true, context:["75"] }, correct:"H0: μ = 75. H1: μ ≠ 75.", explain:"Luego z = −19.92." }),
-        SQ({ id:"b5-t-10", topic, type:"calc", prompt:"Diferencia de medias muestrales H − M en Math (2 decimales).", expected:{ numbers:[2.11], tol:0.01 }, correct:"2.11 puntos (66.65−64.54).", explain:"66.65 − 64.54 = 2.11. No es el p del ttest (no está en el banco)." })
-      ]);
-    }
-    const A = FACTS.auto;
-    return ten([
-      SQ({ id:"au-t-1", topic, type:"cmd", prompt:"Antes del ttest de mpg por foreign: comandos para igualdad de varianzas.", cmd:[["sdtest"],["mpg"]], correct:"sdtest mpg, by(foreign)  y  robvar mpg, by(foreign)", explain:"ratio = 0.515, 2·Pr = 0.055 (no rechazo); W0 = 1.93, p = 0.169." }),
-      SQ({ id:"au-t-2", topic, type:"calc", prompt:"Medias de mpg Domestic y Foreign (2 decimales) y diferencia Domestic − Foreign.", expected:{ numbers:[A.mpg.dom, A.mpg.for, A.mpg.diff], tol:0.01, altNumbers:[A.mpg.for, A.mpg.dom, -A.mpg.diff] }, correct:"19.83 vs 24.77; diff = −4.95.", explain:"Nacionales rinden menos." }),
-      SQ({ id:"au-t-3", topic, type:"calc", prompt:"p bilateral de mpg (varianzas iguales) y p con unequal.", expected:{ numbers:[A.mpg.p, A.mpg.pun], tol:0.0005 }, correct:"0.0005 y 0.0034.", explain:"t unequal = −3.18. Conclusión igual: se rechaza H0." }),
-      SQ({ id:"au-t-4", topic, type:"interp", prompt:"Conclusión gerencial: mpg de nacionales vs extranjeros. α = 0.05.", keywords:[["mpg"],["rechaza"],["extranj","foreign","import"],["nacional","domestic"]], forbidden:[["acepto h0"]], correct:"Se rechaza H0: los nacionales rinden menos (≈4.95 mpg).", explain:"p = 0.0005 o 0.0034 unequal." }),
-      SQ({ id:"au-t-5", topic, type:"hypo", prompt:"H0 y H1 dos colas para mpg según foreign.", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μD − μF = 0.", explain:"μ." }),
-      SQ({ id:"au-t-6", topic, type:"interp", prompt:"price por foreign: ¿es significativa la diferencia? Use p y no acepte H0.", keywords:[["price","precio"],["0.68","0.680"],["no se rechaza","no rechaza","no signific"]], forbidden:[["acepto h0"]], correct:"p = 0.680: no se rechaza H0. Medias 6072.4 vs 6384.7.", explain:"t = −0.41." }),
-      SQ({ id:"au-t-7", topic, type:"calc", prompt:"Medias de price Domestic y Foreign (1 decimal).", expected:{ numbers:[A.price.dom, A.price.for], tol:0.1 }, correct:"6072.4 y 6384.7.", explain:"No significativa." }),
-      SQ({ id:"au-t-8", topic, type:"stata", prompt:"Lea p del sdtest de mpg. ¿Rechaza igualdad de varianzas a 0.05?", stata:`. sdtest mpg, by(foreign)\nratio = 0.515   2*Pr(F > f) = 0.055`, expected:{ numbers:[0.055], tol:0.001 }, keywords:[["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]], correct:"p = 0.055 > 0.05: no se rechaza igualdad de varianzas.", explain:"robvar W0 = 1.93, p = 0.169." }),
-      SQ({ id:"au-t-9", topic, type:"interp", prompt:"sdtest de mpg no rechaza igualdad de varianzas. ¿Usa unequal? Justifique con la regla p > 0.05.", keywords:[["0.055","no se rechaza","no rechaza"],["varianza"]], forbidden:[["acepto h0"]], correct:"2·Pr = 0.055 > 0.05: no se rechaza igualdad; ttest mpg, by(foreign) sin unequal es válido.", explain:"robvar W0 = 1.93, p = 0.169. Unequal sigue siendo aceptable (p = 0.0034)." }),
-      SQ({ id:"au-t-10", topic, type:"calc", prompt:"ttest mpg == 20: media de mpg y p de cola derecha (3 decimales).", expected:{ numbers:[A.mpg20.mean, A.mpg20.p], tol:0.01 }, correct:"21.30; p ≈ 0.029.", explain:"Ha: mean > 20." })
-    ]);
-  }
-
-  function qsChi(ds) {
-    const topic = "t6";
-    if (ds === "data1") {
-      const F = FACTS.data1.chi;
-      return ten([
-        SQ({ id:"d1-c-1", topic, type:"cmd", prompt:"Comando de tabla owner × east con chi-cuadrado y esperadas.", cmd:[["tab"],["owner"],["east"],["chi2"]], correct:"tab owner east, chi2 expected", explain:"Cola derecha siempre." }),
-        SQ({ id:"d1-c-2", topic, type:"hypo", prompt:"H0 y H1 de independencia entre owner y east.", hypo:{ param:"indep", h0eq:true, context:["independ"] }, correct:"H0: independientes. H1: asociadas.", explain:"No use x̄." }),
-        SQ({ id:"d1-c-3", topic, type:"calc", prompt:"χ², gl y p (4 decimales en p) de owner × east.", expected:{ numbers:[F.chi2, F.df, F.p], tol:0.0002 }, correct:"6.8788; gl = 1; p = 0.0087.", explain:"Significativa al 0.05." }),
-        SQ({ id:"d1-c-4", topic, type:"calc", prompt:"Frecuencias: Oeste-no dueño, Oeste-dueño, Este-no dueño, Este-dueño (enteros, ese orden).", expected:{ numbers:[F.wn, F.wo, F.en, F.eo], tol:0 }, correct:"1880; 2188; 676; 667.", explain:"Totales Oeste 4068, Este 1343." }),
-        SQ({ id:"d1-c-5", topic, type:"interp", prompt:"Conclusión a α = 0.05: ¿hay asociación owner–región? ¿Causalidad?", keywords:[["rechaza"],["asoci","relacion","independ"],["causal"]], correct:"p = 0.0087: se rechaza independencia. No implica causalidad.", explain:"χ² no da dirección." }),
-        SQ({ id:"d1-c-6", topic, type:"interp", prompt:"El supuesto de esperadas ≥ 5: con estas frecuencias grandes, ¿es razonable? Justifique.", keywords:[["5"],["si","cumple","razon"]], correct:"Sí: las observadas son cientos; E ≥ 5 se cumple.", explain:"Si fallara: exact / Fisher." }),
-        SQ({ id:"d1-c-7", topic, type:"stata", prompt:"Lea χ² y p.", stata:`. tab owner east, chi2 expected\nPearson chi2(1) = 6.8788\nPr = 0.0087`, expected:{ numbers:[6.8788, 0.0087], tol:0.0002 }, correct:"6.8788; p = 0.0087.", explain:"gl = 1." }),
-        SQ({ id:"d1-c-8", topic, type:"interp", prompt:"Si una esperada fuera < 5, ¿qué haría y por qué el χ² de independencia no prueba causa?", keywords:[["5"],["exact","fisher","agrupar"],["causal"]], correct:"Usar exact/Fisher o agrupar. χ² no es causalidad.", explain:"tab owner east, exact." }),
-        SQ({ id:"d1-c-9", topic, type:"calc", prompt:"gl de una tabla 2×2.", expected:{ numbers:[1], tol:0 }, correct:"1", explain:"(2−1)(2−1)=1." }),
-        SQ({ id:"d1-c-10", topic, type:"hypo", prompt:"H0 de independencia en palabras: dueño de casa y vivir en el Este.", hypo:{ param:"indep", h0eq:true, context:["independ"] }, correct:"H0: owner y east independientes.", explain:"H1: relacionadas." })
-      ]);
-    }
-    const A = FACTS.auto;
-    return ten([
-      SQ({ id:"au-c-1", topic, type:"cmd", prompt:"Comando rep78 × foreign con chi2 y expected.", cmd:[["tab"],["rep78"],["foreign"],["chi2"]], correct:"tab rep78 foreign, chi2 expected", explain:"n = 69 en rep78 (5 faltantes)." }),
-      SQ({ id:"au-c-2", topic, type:"calc", prompt:"χ² y gl de rep78 × foreign.", expected:{ numbers:[A.rep.chi2, A.rep.df], tol:0.01 }, correct:"27.26; gl = 4.", explain:"p < 0.001. 4 de 10 celdas con E < 5." }),
-      SQ({ id:"au-c-3", topic, type:"interp", prompt:"¿Se cumple el supuesto E ≥ 5 en rep78 × foreign? ¿Qué hace?", keywords:[["5"],["fisher","exact","no"]], correct:"No: 4 de 10 celdas E < 5. Usar exact/Fisher o reportarlo.", explain:"p < 0.001 igual indica asociación, pero el supuesto falla." }),
-      SQ({ id:"au-c-4", topic, type:"calc", prompt:"caro (price > 6000) × foreign: χ², gl y p (3 decimales).", expected:{ numbers:[A.caro.chi2, A.caro.df, A.caro.p], tol:0.01 }, correct:"1.41; gl = 1; p = 0.235.", explain:"No significativa." }),
-      SQ({ id:"au-c-5", topic, type:"interp", prompt:"caro × foreign: decisión a 0.05 sin aceptar H0.", keywords:[["0.235"],["no se rechaza","no rechaza","no signific"]], forbidden:[["acepto h0"]], correct:"p = 0.235 > 0.05: no se rechaza independencia.", explain:"χ² = 1.41." }),
-      SQ({ id:"au-c-6", topic, type:"hypo", prompt:"H0 y H1 para rep78 y foreign.", hypo:{ param:"indep", h0eq:true, context:["independ"] }, correct:"H0: independientes.", explain:"H1: asociadas." }),
-      SQ({ id:"au-c-7", topic, type:"stata", prompt:"Lea χ² y gl.", stata:`. tab rep78 foreign, chi2 expected\nPearson chi2(4) = 27.26\nPr = 0.000`, expected:{ numbers:[27.26, 4], tol:0.01 }, correct:"27.26; gl = 4.", explain:"p < 0.001." }),
-      SQ({ id:"au-c-8", topic, type:"cmd", prompt:"Cómo crear caro = 1 si price > 6000 respetando missing.", cmd:[["gen","generate"],["6000"]], correct:"gen caro = (price > 6000) if !missing(price)", explain:"Luego tab caro foreign, chi2." }),
-      SQ({ id:"au-c-9", topic, type:"interp", prompt:"Chi-cuadrado de rep78 × foreign: ¿causalidad del origen sobre la reparación?", keywords:[["causal","causa"],["no"]], correct:"No: asociación, no causa.", explain:"χ² no da dirección." }),
-      SQ({ id:"au-c-10", topic, type:"calc", prompt:"¿Cuántas observaciones tiene la tabla de rep78 (n con faltantes de rep78)?", expected:{ numbers:[69], tol:0 }, correct:"69", explain:"74 − 5 = 69." })
-    ]);
-  }
-
-  function qsRegS(ds) {
-    const topic = "t8";
-    if (ds === "data1") {
-      const S = FACTS.data1.simple;
-      return ten([
-        SQ({ id:"d1-rs-1", topic, type:"cmd", prompt:"Comando de la regresión de size sobre hhinc.", cmd:[["regress","reg"],["size"],["hhinc"]], correct:"regress size hhinc", explain:"n = 5407." }),
-        SQ({ id:"d1-rs-2", topic, type:"calc", prompt:"Intercepto y pendiente de hhinc (use los decimales de Stata).", expected:{ numbers:[S.b0, S.hhinc], tol:0.0001 }, correct:"800.98 y 0.0082545.", explain:"size = 800.98 + 0.0082545·hhinc." }),
-        SQ({ id:"d1-rs-3", topic, type:"calc", prompt:"R² y n de esa regresión.", expected:{ numbers:[S.r2, 5407], tol:0.0001 }, correct:"0.2299; n = 5407.", explain:"La base tiene 5411 obs; el modelo usa 5407." }),
-        SQ({ id:"d1-rs-4", topic, type:"interp", prompt:"Interprete la pendiente de hhinc sobre size (pies²). «En promedio».", keywords:[["hhinc","ingreso"],["size","pies"],["aument","increment"],["promedio"]], correct:"Por cada unidad adicional de hhinc, size aumenta en promedio 0.0082545 pies².", explain:"p(hhinc) < 0.001." }),
-        SQ({ id:"d1-rs-5", topic, type:"interp", prompt:"Interprete R² en contexto de size. ¿Causalidad?", keywords:[["0.2299","22.99","23%"],["varianza","variacion"],["size"],["causal"]], correct:"El modelo explica 22.99% de la varianza de size. No implica causalidad.", explain:"R² = 0.2299." }),
-        SQ({ id:"d1-rs-6", topic, type:"interp", prompt:"La constante 800.98: ¿tiene sentido hhinc = 0? Responda con cautela.", keywords:[["800.98","801"],["cero","0"],["sentido","cautel","no"]], correct:"Cuando hhinc=0, size esperado es 800.98 pies²; hhinc=0 puede no ser realista.", explain:"Interpretar constante solo si X=0 tiene sentido." }),
-        SQ({ id:"d1-rs-7", topic, type:"hypo", prompt:"H0 y H1 para la pendiente de hhinc (B1 = 0).", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B1 = 0. H1: B1 ≠ 0.", explain:"p < 0.001: se rechaza." }),
-        SQ({ id:"d1-rs-8", topic, type:"stata", prompt:"Lea pendiente y R².", stata:`. regress size hhinc\nNumber of obs = 5407\nsize | Coef.\nhhinc | 0.0082545\n_cons | 800.98\nR-squared = 0.2299\nProb > F = 0.0000`, expected:{ numbers:[0.0082545, 0.2299], tol:0.0001 }, correct:"0.0082545; R² = 0.2299.", explain:"n = 5407." }),
-        SQ({ id:"d1-rs-9", topic, type:"cmd", prompt:"Cómo pedir una predicción puntual con display _b.", cmd:[["display","di"],["_b"]], correct:"display _b[_cons] + _b[hhinc]*valor", explain:"O margins, at(hhinc = valor)." }),
-        SQ({ id:"d1-rs-10", topic, type:"calc", prompt:"p de hhinc: ¿es < 0.001? Responda el umbral que usa el banco (0.001) y si se rechaza B1 = 0.", expected:{ numbers:[0.001], tol:0 }, keywords:[["rechaza"]], correct:"p < 0.001: se rechaza H0.", explain:"Significativa." })
-      ]);
-    }
-    const M = FACTS.finaid.m1;
-    return ten([
-      SQ({ id:"fi-rs-1", topic, type:"cmd", prompt:"Regresión de FINAID sobre HSRANK.", cmd:[["regress","reg"],["finaid"],["hsrank"]], correct:"regress FINAID HSRANK", explain:"n = 50." }),
-      SQ({ id:"fi-rs-2", topic, type:"calc", prompt:"Intercepto y pendiente de HSRANK.", expected:{ numbers:[M.b0, M.hs], tol:0.01 }, correct:"6396.89 y 64.68.", explain:"FINAID = 6396.89 + 64.68·HSRANK." }),
-      SQ({ id:"fi-rs-3", topic, type:"calc", prompt:"R², Root MSE y p de HSRANK (3 decimales).", expected:{ numbers:[M.r2, M.rmse, M.p], tol:0.01 }, correct:"0.0538; 5272.98; p = 0.105.", explain:"Varianza residual = 27,804,321.59." }),
-      SQ({ id:"fi-rs-4", topic, type:"interp", prompt:"¿HSRANK es significativa a 0.05 en el modelo 1? Conclusión sin aceptar H0.", keywords:[["0.105"],["no"],["signific"]], forbidden:[["acepto h0"]], correct:"p = 0.105 ≥ 0.05: HSRANK no es significativa. No se rechaza B1 = 0.", explain:"R² solo 0.0538." }),
-      SQ({ id:"fi-rs-5", topic, type:"interp", prompt:"Interprete 64.68 (dólares de FINAID por unidad de HSRANK).", keywords:[["64.68","64.7"],["finaid","dolar"],["hsrank"],["promedio"]], correct:"Por cada unidad adicional de HSRANK, FINAID aumenta en promedio 64.68 dólares.", explain:"Modelo simple, sin ceteris paribus de otras X." }),
-      SQ({ id:"fi-rs-6", topic, type:"calc", prompt:"Valor esperado de FINAID con HSRANK promedio 81.62.", expected:{ numbers:[M.pred], tol:0.02 }, correct:"11676.26 dólares.", explain:"También es el promedio predicho del modelo 2 en la media." }),
-      SQ({ id:"fi-rs-7", topic, type:"hypo", prompt:"H0 y H1 para B_HSRANK.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B1 = 0.", explain:"p = 0.105: no se rechaza." }),
-      SQ({ id:"fi-rs-8", topic, type:"stata", prompt:"Lea R² y p de HSRANK.", stata:`. regress FINAID HSRANK\nNumber of obs = 50\nFINAID | Coef.   P>|t|\nHSRANK | 64.68    0.105\n_cons  | 6396.89\nR-squared = 0.0538\nRoot MSE = 5272.98`, expected:{ numbers:[0.0538, 0.105], tol:0.001 }, correct:"R² = 0.0538; p = 0.105.", explain:"Root MSE = 5272.98." }),
-      SQ({ id:"fi-rs-9", topic, type:"calc", prompt:"Varianza residual (MS) del modelo 1.", expected:{ numbers:[M.ms], tol:1 }, correct:"27804321.59", explain:"Root MSE = √MS ≈ 5272.98." }),
-      SQ({ id:"fi-rs-10", topic, type:"interp", prompt:"El R² del modelo 1 de FINAID es bajo. ¿Qué significa en dólares de ayuda, sin causalidad?", keywords:[["varianza","poco","baja","0.0538","5%"],["finaid"],["causal"]], correct:"Solo ~5.38% de la varianza de FINAID; HSRANK casi no explica la ayuda. No es causa.", explain:"R² = 0.0538. display e(rmse) da Root MSE = 5272.98." })
-    ]);
-  }
-
-  function qsRegM(ds) {
-    const topic = "t9";
-    if (ds === "data1") {
-      const M = FACTS.data1.multi, R = FACTS.data1.rooms, I = FACTS.data1.inc;
-      return ten([
-        SQ({ id:"d1-rm-1", topic, type:"cmd", prompt:"Comando: size sobre hhinc, hhsize, east y owner.", cmd:[["regress","reg"],["size"],["hhinc"]], correct:"regress size hhinc hhsize east owner", explain:"n = 5407. Todas p < 0.001." }),
-        SQ({ id:"d1-rm-2", topic, type:"calc", prompt:"Coeficientes de east y owner (2 decimales, con signo).", expected:{ numbers:[M.east, M.owner], tol:0.01 }, correct:"east −106.63; owner 366.12.", explain:"Dummies 0/1." }),
-        SQ({ id:"d1-rm-3", topic, type:"calc", prompt:"R², Root MSE y MS residual de ese modelo.", expected:{ numbers:[M.r2, M.rmse, M.ms], tol:0.01 }, correct:"0.4434; 343.44; 117948.68.", explain:"n = 5407." }),
-        SQ({ id:"d1-rm-4", topic, type:"interp", prompt:"Interprete east (−106.63) ceteris paribus, size en pies². Categoría de referencia: no Este.", keywords:[["east","este"],["106.63","106.6"],["size","pies"],["manteniendo","constante","ceteris"]], correct:"Comparado con no Este, Este tiene en promedio 106.63 pies² menos de size, manteniendo lo demás constante.", explain:"p < 0.001." }),
-        SQ({ id:"d1-rm-5", topic, type:"interp", prompt:"Interprete owner (366.12) ceteris paribus.", keywords:[["owner","dueno"],["366"],["size","pies"],["manteniendo","constante"]], correct:"Comparado con no dueño, el dueño tiene +366.12 pies² de size, ceteris paribus.", explain:"Dummy." }),
-        SQ({ id:"d1-rm-6", topic, type:"calc", prompt:"Modelo con rooms: coeficiente de rooms y R².", expected:{ numbers:[R.rooms, R.r2], tol:0.01 }, correct:"203.10; R² = 0.6982.", explain:"size = 132.65 + 0.003006·hhinc + 6.98·hhsize + 203.10·rooms." }),
-        SQ({ id:"d1-rm-7", topic, type:"interp", prompt:"income ~ male + casado + yedu: interprete male (dólares) ceteris paribus. Referencia: mujer.", keywords:[["male","hombre"],["14635","14636"],["income","ingreso","dolar"],["mujer","referencia"]], correct:"Comparado con mujeres, los hombres tienen en promedio 14635.81 dólares más de income, ceteris paribus.", explain:"p < 0.001. n = 4463. R² = 0.1150." }),
-        SQ({ id:"d1-rm-8", topic, type:"stata", prompt:"Lea R² y east.", stata:`. regress size hhinc hhsize east owner\nNumber of obs = 5407\nsize | Coef.\nhhinc | 0.0046358\nhhsize| 83.56\neast  | -106.63\nowner | 366.12\n_cons | 550.58\nR-squared = 0.4434\nRoot MSE = 343.44\nProb > F = 0.0000`, expected:{ numbers:[0.4434, -106.63], tol:0.01 }, correct:"R² = 0.4434; east = −106.63.", explain:"MS = 117948.68." }),
-        SQ({ id:"d1-rm-9", topic, type:"hypo", prompt:"H0 para el coeficiente de east.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_east = 0.", explain:"Se rechaza (p < 0.001)." }),
-        SQ({ id:"d1-rm-10", topic, type:"calc", prompt:"Modelo de income: intercepto y coeficiente de yedu.", expected:{ numbers:[I.b0, I.yedu], tol:0.02 }, correct:"−32949.61 y 3776.62.", explain:"casado 4091.74 (p = 0.0002)." })
-      ]);
-    }
-    if (ds === "finaid") {
-      const M2 = FACTS.finaid.m2, M1 = FACTS.finaid.m1;
-      return ten([
-        SQ({ id:"fi-rm-1", topic, type:"cmd", prompt:"Modelo 2: FINAID sobre HSRANK, PARENT y MALE.", cmd:[["regress","reg"],["finaid"],["parent"]], correct:"regress FINAID HSRANK PARENT MALE", explain:"n = 50." }),
-        SQ({ id:"fi-rm-2", topic, type:"calc", prompt:"ΔR² (modelo 2 − modelo 1) con 4 decimales.", expected:{ numbers:[FACTS.finaid.dr2], tol:0.00005 }, correct:"0.7108", explain:"0.7646 − 0.0538." }),
-        SQ({ id:"fi-rm-3", topic, type:"calc", prompt:"Predicción modelo 2: hombre HSRANK 21, PARENT 8363.", expected:{ numbers:[M2.man], tol:0.5 }, correct:"7124.91 dólares.", explain:"9813.02 + 83.26×21 − 0.3428×8363 − 1570.14." }),
-        SQ({ id:"fi-rm-4", topic, type:"calc", prompt:"Predicción: mujer HSRANK 79, PARENT 3647.", expected:{ numbers:[M2.woman], tol:0.5 }, correct:"15140.64 dólares.", explain:"MALE = 0." }),
-        SQ({ id:"fi-rm-5", topic, type:"interp", prompt:"Interprete 83.26 (HSRANK) ceteris paribus, FINAID en dólares.", keywords:[["83.26","83"],["hsrank"],["finaid","dolar"],["manteniendo","constante"]], correct:"Por cada unidad más de HSRANK, FINAID sube 83.26 dólares en promedio, manteniendo PARENT y MALE fijos.", explain:"p < 0.001." }),
-        SQ({ id:"fi-rm-6", topic, type:"interp", prompt:"MALE = −1570.14, p = 0.051, α = 0.05. Dummy vs mujeres. ¿Significativa?", keywords:[["hombre","male"],["mujer"],["1570"],["no"],["signific"]], correct:"Comparado con mujeres, los hombres tienen 1570.14 dólares menos, ceteris paribus. p = 0.051: no significativa a 0.05.", explain:"No se rechaza B_MALE = 0." }),
-        SQ({ id:"fi-rm-7", topic, type:"hypo", prompt:"H0 para PARENT en el modelo 2.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_PARENT = 0.", explain:"Se rechaza (p < 0.001)." }),
-        SQ({ id:"fi-rm-8", topic, type:"stata", prompt:"Lea R² y p de MALE.", stata:`. regress FINAID HSRANK PARENT MALE\nNumber of obs = 50\nFINAID | Coef.   P>|t|\nHSRANK | 83.26    0.000\nPARENT | -0.3428  0.000\nMALE   | -1570.14 0.051\n_cons  | 9813.02\nR-squared = 0.7646\nRoot MSE = 2686.57\nProb > F = 0.0000`, expected:{ numbers:[0.7646, 0.051], tol:0.001 }, correct:"R² = 0.7646; p_MALE = 0.051.", explain:"Root MSE = 2686.57; MS = 7217682.80." }),
-        SQ({ id:"fi-rm-9", topic, type:"calc", prompt:"Root MSE de los modelos 1 y 2.", expected:{ numbers:[M1.rmse, M2.rmse], tol:0.02 }, correct:"5272.98 y 2686.57.", explain:"Baja al añadir PARENT y MALE." }),
-        SQ({ id:"fi-rm-10", topic, type:"interp", prompt:"Interprete −0.3428 de PARENT (dólares).", keywords:[["parent"],["0.3428","0.34"],["finaid","dolar"],["disminu","menos"],["manteniendo","constante"]], correct:"Por cada dólar adicional de PARENT, FINAID baja 0.3428 dólares en promedio, ceteris paribus.", explain:"p < 0.001." })
-      ]);
-    }
-    const R = FACTS.auto.reg;
-    return ten([
-      SQ({ id:"au-rm-1", topic, type:"cmd", prompt:"Regresión de price sobre mpg y foreign.", cmd:[["regress","reg"],["price"],["mpg"]], correct:"regress price mpg foreign", explain:"n = 74." }),
-      SQ({ id:"au-rm-2", topic, type:"calc", prompt:"Coeficientes de mpg y foreign (2 decimales, signo).", expected:{ numbers:[R.mpg, R.foreign], tol:0.01 }, correct:"−294.20 y 1767.29.", explain:"mpg p < 0.001; foreign p = 0.014." }),
-      SQ({ id:"au-rm-3", topic, type:"calc", prompt:"Intercepto, R² y n.", expected:{ numbers:[R.b0, R.r2, 74], tol:0.01 }, correct:"11905.42; 0.2838; 74.", explain:"price en dólares." }),
-      SQ({ id:"au-rm-4", topic, type:"interp", prompt:"Interprete mpg ceteris paribus (price en dólares).", keywords:[["mpg"],["294"],["price","dolar"],["disminu","baja"],["promedio"]], correct:"Por cada mpg adicional, price baja en promedio 294.20 dólares, manteniendo foreign constante.", explain:"p < 0.001." }),
-      SQ({ id:"au-rm-5", topic, type:"interp", prompt:"Interprete foreign (referencia: doméstico).", keywords:[["foreign","extranj"],["1767"],["dolar","price"],["domest"]], correct:"Comparado con domésticos, los extranjeros cuestan 1767.29 dólares más en promedio, ceteris paribus.", explain:"p = 0.014: significativa." }),
-      SQ({ id:"au-rm-6", topic, type:"interp", prompt:"Interprete el R² que obtuvo al regressar price sobre mpg y foreign. ¿Prueba causalidad?", keywords:[["varianza","variacion","0.2838","28"],["price"],["causal"]], correct:"El modelo explica el 28.38% de la varianza de price. No implica causalidad.", explain:"R² = 0.2838; n = 74." }),
-      SQ({ id:"au-rm-7", topic, type:"hypo", prompt:"H0 para mpg.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_mpg = 0.", explain:"Se rechaza." }),
-      SQ({ id:"au-rm-8", topic, type:"stata", prompt:"Lea foreign y su p.", stata:`. regress price mpg foreign\nNumber of obs = 74\nprice | Coef.   P>|t|\n  mpg | -294.20  0.000\nforeign| 1767.29  0.014\n_cons | 11905.42 0.000\nR-squared = 0.2838\nProb > F = 0.0000`, expected:{ numbers:[1767.29, 0.014], tol:0.01 }, correct:"1767.29; p = 0.014.", explain:"Significativa." }),
-      SQ({ id:"au-rm-9", topic, type:"cmd", prompt:"Predicción con display _b para mpg=20 y foreign=1.", cmd:[["display","di"],["_b"]], correct:"display _b[_cons]+_b[mpg]*20+_b[foreign]*1", explain:"O margins, at(mpg=20 foreign=1)." }),
-      SQ({ id:"au-rm-10", topic, type:"calc", prompt:"p de foreign (3 decimales).", expected:{ numbers:[0.014], tol:0.001 }, correct:"0.014", explain:"< 0.05: significativa." })
-    ]);
-  }
-
-  function qsCorr(ds) {
-    const topic = "t12";
-    if (ds === "data1") {
-      const C = FACTS.data1.corr;
-      return ten([
-        SQ({ id:"d1-co-1", topic, type:"cmd", prompt:"Comando pwcorr de size con hhinc, hhsize y rooms, con sig y star(.05).", cmd:[["pwcorr"],["size"],["sig"]], correct:"pwcorr size hhinc hhsize rooms, sig star(.05)", explain:"O correlate y display r(rho)." }),
-        SQ({ id:"d1-co-2", topic, type:"calc", prompt:"Formato VAR1 y VAR2 r=0.xxxx: size y rooms.", expected:{ numbers:[C.rooms], tol:0.0001 }, correct:"size y rooms r=0.8190", explain:"p < 0.001." }),
-        SQ({ id:"d1-co-3", topic, type:"calc", prompt:"r de size con hhinc y con hhsize (4 decimales, ese orden).", expected:{ numbers:[C.hhinc, C.hhsize], tol:0.0001 }, correct:"0.4795 y 0.4159.", explain:"Ambas p < 0.001." }),
-        SQ({ id:"d1-co-4", topic, type:"interp", prompt:"Interprete size y rooms r=… ¿Causalidad?", keywords:[["rooms"],["0.8190","0.819"],["size"],["causal"]], correct:"size y rooms r=0.8190, fuerte y significativa; no implica que los cuartos causen el tamaño.", explain:"p < 0.001." }),
-        SQ({ id:"d1-co-5", topic, type:"interp", prompt:"hhinc y size: asociación lineal y significancia.", keywords:[["hhinc"],["0.4795","0.48"],["signific"]], correct:"size y hhinc r=0.4795, significativa (p < 0.001).", explain:"Lineal, no causal." }),
-        SQ({ id:"d1-co-6", topic, type:"hypo", prompt:"H0 para la correlación poblacional size–rooms.", hypo:{ param:"rho", h0eq:true, context:["0"] }, correct:"H0: ρ = 0.", explain:"Se rechaza." }),
-        SQ({ id:"d1-co-7", topic, type:"stata", prompt:"Lea r de size y rooms.", stata:`. pwcorr size rooms, sig star(.05)\nsize y rooms r=0.8190  p=0.000`, expected:{ numbers:[0.8190], tol:0.0001 }, keywords:[["signific"]], correct:"r=0.8190, significativa.", explain:"Estrella a 0.05." }),
-        SQ({ id:"d1-co-8", topic, type:"cmd", prompt:"display r(rho) después de correlate size hhinc.", cmd:[["correlate","corr"],["display","di"]], correct:"correlate size hhinc  luego  display r(rho)", explain:"pwcorr es más completo." }),
-        SQ({ id:"d1-co-9", topic, type:"calc", prompt:"r size–hhsize.", expected:{ numbers:[C.hhsize], tol:0.0001 }, correct:"0.4159", explain:"p < 0.001." }),
-        SQ({ id:"d1-co-10", topic, type:"interp", prompt:"r está entre −1 y 1. ¿0.8190 es fuerte? Una frase.", keywords:[["fuerte","alta"],["0.819"]], correct:"Sí, 0.8190 es una asociación lineal fuerte y positiva.", explain:"Cercana a 1." })
-      ]);
-    }
-    const F = FACTS.finaid;
-    return ten([
-      SQ({ id:"fi-co-1", topic, type:"cmd", prompt:"pwcorr FINAID PARENT HSRANK con sig star(.05).", cmd:[["pwcorr"],["finaid"],["sig"],["star"]], correct:"pwcorr FINAID PARENT HSRANK, sig star(.05)", explain:"n = 50." }),
-      SQ({ id:"fi-co-2", topic, type:"calc", prompt:"FINAID y PARENT r= (4 decimales, signo).", expected:{ numbers:[F.rFP], tol:0.0001 }, correct:"FINAID y PARENT r=-0.8043", explain:"p < 0.001, significativa." }),
-      SQ({ id:"fi-co-3", topic, type:"calc", prompt:"FINAID–HSRANK y HSRANK–PARENT (4 decimales).", expected:{ numbers:[F.rFH, F.rHP], tol:0.0001 }, correct:"0.2320 y 0.0975.", explain:"p = 0.105 y 0.501: no significativas." }),
-      SQ({ id:"fi-co-4", topic, type:"interp", prompt:"Interprete r(FINAID, PARENT). Formato VAR1 y VAR2 r= y causalidad. Dólares.", keywords:[["finaid"],["parent"],["-0.8043","-0.80"],["causal"]], correct:"FINAID y PARENT r=-0.8043. Fuerte negativa y significativa; no implica causalidad.", explain:"A mayor PARENT, menor FINAID en la muestra." }),
-      SQ({ id:"fi-co-5", topic, type:"interp", prompt:"FINAID y HSRANK: ¿significativa a 0.05? Sin aceptar H0.", keywords:[["0.105"],["no"],["signific"]], forbidden:[["acepto h0"]], correct:"p = 0.105 > 0.05: no significativa. No se rechaza ρ = 0.", explain:"r=0.2320." }),
-      SQ({ id:"fi-co-6", topic, type:"interp", prompt:"HSRANK y PARENT r=0.0975, p=0.501. Conclusión.", keywords:[["0.501"],["no"],["signific"]], forbidden:[["acepto h0"]], correct:"No significativa. No se rechaza ρ = 0.", explain:"Asociación lineal muy débil en la muestra." }),
-      SQ({ id:"fi-co-7", topic, type:"hypo", prompt:"H0 y H1 para ρ(FINAID, PARENT).", hypo:{ param:"rho", h0eq:true, context:["0"] }, correct:"H0: ρ = 0. H1: ρ ≠ 0.", explain:"Se rechaza." }),
-      SQ({ id:"fi-co-8", topic, type:"stata", prompt:"¿Qué pares tienen estrella a 0.05?", stata:`. pwcorr FINAID PARENT HSRANK, sig star(.05)\nFINAID-PARENT  -0.8043*  p=0.000\nFINAID-HSRANK   0.2320   p=0.105\nHSRANK-PARENT   0.0975   p=0.501`, keywords:[["parent"],["hsrank"]], expected:{ numbers:[-0.8043], tol:0.0001 }, correct:"Solo FINAID–PARENT.", explain:"Los otros p > 0.05." }),
-      SQ({ id:"fi-co-9", topic, type:"cmd", prompt:"correlate FINAID PARENT y mostrar r.", cmd:[["correlate","corr"],["finaid"]], correct:"correlate FINAID PARENT", explain:"display r(rho)." }),
-      SQ({ id:"fi-co-10", topic, type:"calc", prompt:"p de FINAID–HSRANK (3 decimales).", expected:{ numbers:[0.105], tol:0.001 }, correct:"0.105", explain:"No significativa." })
-    ]);
-  }
-
-  function qsClean(ds) {
-    const topic = "t10";
-    const extra = {
-      data1: "Cree male (1=Hombre) a partir de sex (1=Male, 2=Female), con etiquetas.",
-      finaid: "MALE ya es 0/1. Escriba cómo etiquetarla y cómo crear una dummy mujer = 1 − MALE respetando missing.",
-      campus: "Female es texto Female/Male. Dummy hombre y etiquetas.",
-      base5: "Dummy oncamp a partir de LiveOnCampus (On-campus / Off-campus), con etiquetas.",
-      auto: "Dummy caro si price > 6000, y etiquetas de foreign."
+  function auditStataExam(qs) {
+    const leaks = [];
+    const dupes = [];
+    const used = [];
+    const skip = new Set([0, 1, 2, 4, 5, 9, 10, 50, 74, 75, 20, 0.05, 0.001]);
+    const appears = (text, n) => {
+      const s = String(n);
+      const re = new RegExp("(?<![0-9.])" + s.replace(".", "\\.") + "(?![0-9])");
+      return re.test(text);
     };
-    const cmds = {
-      data1: [["recode","gen","generate"],["label"]],
-      finaid: [["label"],["male"]],
-      campus: [["encode","gen","generate"],["label"]],
-      base5: [["gen","generate","encode"],["label"]],
-      auto: [["gen","generate"],["6000","label"]]
+    qs.forEach((qi, i) => {
+      const numsI = (qi.expected && qi.expected.numbers) ? qi.expected.numbers.slice() : [];
+      (qi.expected && qi.expected.altNumbers ? qi.expected.altNumbers : []).forEach(n => numsI.push(n));
+      numsI.forEach(n => {
+        if (skip.has(n)) return;
+        const key = String(n);
+        const prev = used.find(u => u.key === key);
+        if (prev) dupes.push({ a: prev.id, b: qi.id, value: n });
+        else used.push({ key, id: qi.id, n });
+      });
+      qs.forEach((qj, j) => {
+        if (i === j) return;
+        const text = ((qj.prompt || "") + " " + (qj.hint || "") + " " + (qj.stata || "")).replace(/,/g, "");
+        numsI.forEach(n => {
+          if (skip.has(n)) return;
+          const s = String(n);
+          if (s.length < 3 && Math.abs(n) < 10 && n === Math.round(n)) return;
+          if (appears(text, n)) leaks.push({ answerOf: qi.id, leakedIn: qj.id, value: n });
+        });
+      });
+    });
+    const ellipsisQs = qs.filter(qj => /…|\.\.\./.test((qj.prompt || "") + (qj.hint || "")));
+    ellipsisQs.forEach(qj => {
+      if (!leaks.some(L => L.leakedIn === qj.id && L.value === "ellipsis")) {
+        leaks.push({ answerOf: qj.id, leakedIn: qj.id, value: "ellipsis" });
+      }
+    });
+    return { leaks, dupes, ok: !leaks.length && !dupes.length };
+  }
+
+  function qsData1Corr() {
+    return {
+      etiqueta: "Correlación y regresión simple",
+      questions: [
+        q({ id:"d1-co-1", topic:"t12", type:"cmd", points:1,
+          prompt:"Una inmobiliaria quiere saber qué variables se relacionan con el tamaño de la vivienda (size, en pies²). Escriba el comando de Stata que obtiene la matriz de correlaciones de Pearson entre size, hhinc, hhsize y rooms, con p-valores y estrellas al 5%.",
+          cmd:[["pwcorr"],["size"],["sig"]],
+          stataCmd:"pwcorr size hhinc hhsize rooms, sig star(.05)",
+          correct:"pwcorr size hhinc hhsize rooms, sig star(.05)",
+          explain:"El comando es pwcorr size hhinc hhsize rooms, sig star(.05). Opcional: correlate y display r(rho)." }),
+        q({ id:"d1-co-2", topic:"t12", type:"calc", points:1,
+          prompt:"Con ese comando, reporte la correlación entre size y rooms en el formato exacto del curso: VAR1 y VAR2 r=0.xxxx (cuatro decimales).",
+          expected:{ numbers:[0.8190], tol:0.0001 },
+          correct:"size y rooms r=0.8190",
+          explain:"size y rooms r=0.8190 (p < 0.001)." }),
+        q({ id:"d1-co-3", topic:"t12", type:"interp", points:1,
+          prompt:"Redacte para la inmobiliaria si size y el ingreso del hogar (hhinc) tienen asociación lineal significativa a α = 0.05. Incluya el formato VAR1 y VAR2 r=0.xxxx (cuatro decimales) y dígase si eso prueba que el ingreso causa casas más grandes.",
+          expected:{ numbers:[0.4795], tol:0.0001 },
+          keywords:[["hhinc"],["signific"],["causal"]],
+          correct:"size y hhinc r=0.4795, significativa (p < 0.001). No implica causalidad.",
+          explain:"size y hhsize r=0.4159 no se pide aquí." }),
+        q({ id:"d1-co-4", topic:"t12", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 a dos colas para la correlación lineal poblacional entre el tamaño de la vivienda y el número de cuartos. Use el parámetro de correlación (ρ), no la r muestral.",
+          hypo:{ param:"rho", h0eq:true, context:["0"] },
+          correct:"H0: ρ(size, rooms) = 0. H1: ρ ≠ 0.",
+          explain:"Las hipótesis hablan de ρ poblacional. H0 lleva =." }),
+        q({ id:"d1-co-5", topic:"t12", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial para la inmobiliaria sobre size y rooms: ¿hay evidencia de asociación lineal a α = 0.05? ¿Eso prueba que construir más cuartos causa casas más grandes? No vuelva a copiar el valor de r (ya lo reportó); hable de significancia y de causalidad.",
+          keywords:[["rooms"],["size"],["signific","rechaza","p <","p<"],["causal"]],
+          correct:"size y rooms r=0.8190, significativa (p < 0.001): se rechaza H0. La correlación no implica causalidad.",
+          explain:"Asociación lineal fuerte y positiva; no es prueba de causa." }),
+        q({ id:"d1-co-6", topic:"t8", type:"cmd", points:1,
+          prompt:"La inmobiliaria ahora quiere predecir size solo con hhinc. Escriba el comando de regresión lineal simple de size sobre hhinc.",
+          cmd:[["regress","reg"],["size"],["hhinc"]],
+          stataCmd:"regress size hhinc",
+          correct:"regress size hhinc",
+          explain:"n = 5,407. p(hhinc) < 0.001." }),
+        q({ id:"d1-co-7", topic:"t8", type:"calc", points:1.5,
+          prompt:"De esa regresión, reporte el intercepto y la pendiente de hhinc (punto decimal, con todos los decimales que muestre Stata para la pendiente).",
+          expected:{ numbers:[800.98, 0.0082545], tol:0.0001 },
+          correct:"800.98 y 0.0082545",
+          explain:"size = 800.98 + 0.0082545·hhinc. R² = 0.2299." }),
+        q({ id:"d1-co-8", topic:"t8", type:"interp", points:1,
+          prompt:"Redacte la conclusión gerencial para la inmobiliaria interpretando la pendiente de hhinc: unidades de size (pies²) y la frase «en promedio».",
+          keywords:[["hhinc","ingreso"],["pies","size"],["promedio"],["aument","increment","mas"]],
+          correct:"Por cada unidad adicional de hhinc, el tamaño de la vivienda aumenta en promedio 0.0082545 pies².",
+          explain:"No afirme causalidad estricta; es un modelo descriptivo." }),
+        q({ id:"d1-co-9", topic:"t6", type:"stata", points:1,
+          prompt:"Un analista de la misma inmobiliaria cruzó owner y east y obtuvo esta salida. ¿Hay asociación entre ser dueño y vivir en el Este a α = 0.05? Reporte χ², gl y p, y concluya sin «acepto H0».",
+          stata:`. tab owner east, chi2 expected\nPearson chi2(1) = 6.8788\nPr = 0.0087`,
+          expected:{ numbers:[6.8788, 0.0087], tol:0.0002 },
+          keywords:[["rechaza"],["asoci","relacion","independ"]],
+          forbidden:[["acepto h0"]],
+          correct:"χ² = 6.8788, gl = 1, p = 0.0087: se rechaza independencia. No hay causalidad.",
+          explain:"Frecuencias: Oeste-no dueño 1880; Oeste-dueño 2188; Este-no dueño 676; Este-dueño 667.",
+          stataCmd:"tab owner east, chi2 expected" })
+      ]
     };
-    return ten([
-      SQ({ id: ds+"-cl-1", topic, type:"cmd", prompt: extra[ds] + " Escriba el do-file (comandos).", cmd: cmds[ds], correct:"recode/gen + label define + label values (y encode si es texto).", explain:"if !missing(var). Guardar el .do, no el .dta." }),
-      SQ({ id: ds+"-cl-2", topic, type:"interp", prompt:"En el examen piden guardar. ¿Qué archivo y por qué no el .dta?", keywords:[["do",".do","do-file"],["dta"]], correct:"Se guarda el do-file (.do), no la base.", explain:"El .do reproduce la limpieza." }),
-      SQ({ id: ds+"-cl-3", topic, type:"cmd", prompt:"Comando encode para una variable de texto.", cmd:[["encode"]], correct:"encode var, gen(nueva)", explain:"Crea numérica con etiquetas." }),
-      SQ({ id: ds+"-cl-4", topic, type:"interp", prompt:"¿Por qué gen dummy = (var==1) if !missing(var) y no sin el if?", keywords:[["missing","faltant"]], correct:"Sin if, los missing se vuelven 0 y se inventan noes.", explain:"No inventar ceros." }),
-      SQ({ id: ds+"-cl-5", topic, type:"hypo", prompt:"Tras crear la dummy de sexo, H0 dos colas para la diferencia de medias de la cuantitativa principal de esta base (Math / size / FINAID / price / Math).", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μ1 − μ0 = 0.", explain:"Sigue siendo sobre μ." }),
-      SQ({ id: ds+"-cl-6", topic, type:"cmd", prompt:"label define y label values: escriba un ejemplo para 0 mujer y 1 hombre.", cmd:[["label"]], correct:"label define sexolbl 0 \"mujer\" 1 \"hombre\"  /  label values hombre sexolbl", explain:"label var hombre \"Sexo\"." }),
-      SQ({ id: ds+"-cl-7", topic, type:"stata", prompt:"¿Cuántas categorías tiene la dummy 0/1? ¿Qué comando pone etiquetas?", stata:`. tab dummy\n0\n1`, expected:{ numbers:[2], tol:0 }, keywords:[["label"]], correct:"2; label define / label values.", explain:"Solo códigos 0 y 1." }),
-      SQ({ id: ds+"-cl-8", topic, type:"interp", prompt:"i.var vs xi: ¿cuál usa el curso ahora para factores?", keywords:[["i.","factor"]], correct:"regress Y i.var  (ib# para cambiar referencia). Reemplaza xi.", explain:"ib3.var cambia la referencia." }),
-      SQ({ id: ds+"-cl-9", topic, type:"calc", prompt: ds==="campus" ? "Female tiene faltantes. ¿Cuántos reporta el banco?" : "¿Cuántas observaciones tiene esta base según el banco? (entero)", expected:{ numbers:[ ds==="data1"?5411: ds==="finaid"?50: ds==="base5"?307: ds==="auto"?74: 9 ], tol:0 }, correct:String(ds==="data1"?5411: ds==="finaid"?50: ds==="base5"?307: ds==="auto"?74: 9), explain:"describe tras el use. En campus el n total no está en el banco; sí los 9 missing de Female." }),
-      SQ({ id: ds+"-cl-10", topic, type:"calc", prompt: ds==="auto" ? "n de la tabla de rep78 (faltantes de rep78)." : ds==="data1" ? "n de las regresiones de size." : ds==="base5" ? "n de Math." : ds==="finaid" ? "n de estudiantes en finaid_v13." : "Número de faltantes de Female.", expected:{ numbers:[ ds==="auto"?69: ds==="data1"?5407: ds==="base5"?296: ds==="finaid"?50: 9 ], tol:0 }, correct: ds==="auto"?"69": ds==="data1"?"5407": ds==="base5"?"296": ds==="finaid"?"50":"9", explain:"Valores del banco de referencia." })
-    ]);
   }
 
-  function qsZpct(ds) {
-    const topic = "t4";
-    if (ds === "base5") {
-      const B = FACTS.base5;
-      return ten([
-        SQ({ id:"b5-z-1", topic, type:"calc", prompt:"Porcentaje In state (dos decimales y %). ¿Cuántos de 307?", expected:{ numbers:[B.instate, B.nIn], tol:0.01 }, correct:"78.83% (242 de 307).", explain:"Out of state = 21.17%." }),
-        SQ({ id:"b5-z-2", topic, type:"calc", prompt:"% Freshman y n de Freshman.", expected:{ numbers:[B.fresh, B.nFr], tol:0.01 }, correct:"34.85% (107 de 307).", explain:"Sophomore = 22.15%." }),
-        SQ({ id:"b5-z-3", topic, type:"calc", prompt:"Prueba Z de Math contra 75: valor de Z (signo, 2 decimales).", expected:{ numbers:[B.math.z], tol:0.01 }, correct:"−19.92", explain:"(65.55−75)/(8.16/√296)." }),
-        SQ({ id:"b5-z-4", topic, type:"interp", prompt:"Conclusión de Z contra 75, α = 0.05, plantilla p vs α, contexto puntos de Math.", keywords:[["rechaza"],["75"],["math"],["0.05"]], forbidden:[["acepto h0"]], correct:"p ≈ 0 < 0.05: se rechaza H0. El promedio poblacional de Math no es 75.", explain:"Z = −19.92." }),
-        SQ({ id:"b5-z-5", topic, type:"hypo", prompt:"H0 y H1: promedio poblacional de Math es 75 (dos colas) o menor (si elige una cola, sea coherente).", hypo:{ param:"mu", h0eq:true, context:["75"] }, correct:"H0: μ = 75. H1: μ ≠ 75 (o μ < 75).", explain:"No x̄ = 75." }),
-        SQ({ id:"b5-z-6", topic, type:"cmd", prompt:"Comando ztest de Math contra 75.", cmd:[["ztest"],["math"],["75"]], correct:"ztest Math == 75", explain:"O ttest Math == 75 si usa s." }),
-        SQ({ id:"b5-z-7", topic, type:"stata", prompt:"Lea Z.", stata:`. ztest Math == 75\nMean = 65.55   z = -19.92   P>|z| = 0.0000\nNumber of obs = 296`, expected:{ numbers:[-19.92], tol:0.01 }, keywords:[["rechaza"]], correct:"z = −19.92; se rechaza H0.", explain:"n = 296." }),
-        SQ({ id:"b5-z-8", topic, type:"calc", prompt:"% On-campus (dos decimales y %).", expected:{ numbers:[B.camp.pct], tol:0.01 }, correct:"39.74%", explain:"122 de 307." }),
-        SQ({ id:"b5-z-9", topic, type:"interp", prompt:"Interprete el porcentaje In state que obtuvo (muestra vs población). No lo trate como μ.", keywords:[["in state","estado"],["muestra","307","porcentaje"]], correct:"En la muestra, 78.83% (242/307) son In state. Eso no es μ.", explain:"Para inferir p: IC o prtest." }),
-        SQ({ id:"b5-z-10", topic, type:"interp", prompt:"Con el porcentaje In state que calculó, ¿rechazaría p = 0.50 a α = 0.05? Justifique (el IC o un prtest). Sin aceptar H0.", keywords:[["rechaza"],["0.5","50","0.50"],["in state","estado"]], forbidden:[["acepto h0"]], correct:"Sí se rechaza H0: p = 0.50 (78.83% está lejos de 50%).", explain:"prtest instate == 0.5. Variable 0/1." })
-      ]);
-    }
-    const A = FACTS.auto;
-    return ten([
-      SQ({ id:"au-z-1", topic, type:"calc", prompt:"prtest foreign == 0.5: p̂ (3 decimales) y n de extranjeros.", expected:{ numbers:[A.for.phat, A.for.nf], tol:0.002 }, correct:"0.297 (22/74).", explain:"z = −3.49; p ≈ 0.0005." }),
-      SQ({ id:"au-z-2", topic, type:"calc", prompt:"z y p de esa prueba (2 y 4 decimales).", expected:{ numbers:[A.for.z, A.for.p], tol:0.01 }, correct:"z = −3.49; p ≈ 0.0005.", explain:"Se rechaza p = 0.5." }),
-      SQ({ id:"au-z-3", topic, type:"hypo", prompt:"H0: la proporción poblacional de foreign es 0.5.", hypo:{ param:"p", h0eq:true, context:["0.5","0.50"] }, correct:"H0: p = 0.50. H1: p ≠ 0.50.", explain:"p̂ no va en H0." }),
-      SQ({ id:"au-z-4", topic, type:"interp", prompt:"Conclusión de prtest foreign == 0.5, α = 0.05.", keywords:[["rechaza"],["0.5","50"],["foreign","extranj"]], forbidden:[["acepto h0"]], correct:"Se rechaza H0: la proporción de extranjeros no es 0.5 (p̂ = 0.297).", explain:"p ≈ 0.0005." }),
-      SQ({ id:"au-z-5", topic, type:"cmd", prompt:"Comando prtest.", cmd:[["prtest"],["foreign"]], correct:"prtest foreign == 0.5", explain:"foreign ya es 0/1." }),
-      SQ({ id:"au-z-6", topic, type:"stata", prompt:"Lea p̂ y z.", stata:`. prtest foreign == 0.5\nMean = 0.297   z = -3.49   P>|z| = 0.0005\nNumber of obs = 74`, expected:{ numbers:[0.297, -3.49], tol:0.002 }, correct:"0.297; z = −3.49.", explain:"22/74." }),
-      SQ({ id:"au-z-7", topic, type:"calc", prompt:"ttest price == 6000: media de price y p (3 decimales).", expected:{ numbers:[A.price.mean, A.price.p6000], tol:0.01 }, correct:"6165.26; p = 0.631.", explain:"No se rechaza μ = 6000." }),
-      SQ({ id:"au-z-8", topic, type:"interp", prompt:"price == 6000: decisión a 0.05.", keywords:[["0.631"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]], correct:"p = 0.631 > 0.05: no se rechaza H0: μ = 6000.", explain:"Media 6165.26." }),
-      SQ({ id:"au-z-9", topic, type:"hypo", prompt:"H0 para la media poblacional de price igual a 6000.", hypo:{ param:"mu", h0eq:true, context:["6000"] }, correct:"H0: μ = 6000.", explain:"H1: ≠ 6000." }),
-      SQ({ id:"au-z-10", topic, type:"interp", prompt:"Después de ttest price == 6000, redacte la decisión a α = 0.05 con p comparado con α (sin aceptar H0).", keywords:[["0.631","0.63"],["no se rechaza","no rechaza"],["6000"]], forbidden:[["acepto h0"]], correct:"p = 0.631 > 0.05: no se rechaza H0: μ = 6000.", explain:"Media 6165.26. ttest price == 6000." })
-    ]);
+  function qsData1Ttest() {
+    return {
+      etiqueta: "Diferencia de medias (size por región e hhinc por sexo)",
+      questions: [
+        q({ id:"d1-t-1", topic:"t5", type:"cmd", points:1,
+          prompt:"La inmobiliaria quiere comparar el tamaño medio de las viviendas (size, pies²) entre el Oeste y el Este. east vale 1 en el Este. Escriba el comando de Stata para una prueba t de muestras independientes sin asumir varianzas iguales (Welch).",
+          cmd:[["ttest"],["size"],["unequal"]],
+          stataCmd:"ttest size, by(east) unequal",
+          correct:"ttest size, by(east) unequal",
+          explain:"Stata calcula diff = grupo 0 − grupo 1. Si east=1 es Este, grupo 0 es Oeste: diff = Oeste − Este." }),
+        q({ id:"d1-t-2", topic:"t5", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 a dos colas para las medias poblacionales de size del Oeste y del Este. Use μ, nunca x̄.",
+          hypo:{ param:"mu", h0eq:true, context:["0"] },
+          correct:"H0: μOeste − μEste = 0. H1: μOeste − μEste ≠ 0.",
+          explain:"H0 lleva =. El parámetro es la diferencia de medias poblacionales." }),
+        q({ id:"d1-t-3", topic:"t5", type:"calc", points:1.5,
+          prompt:"Obtenga la diferencia de medias Oeste − Este en size (pies²) y el estadístico t de Welch (dos decimales). Si Stata le entrega Este − Oeste, cambie el signo y explíquelo en una frase.",
+          expected:{ numbers:[163.86, 12.50], tol:0.01, altNumbers:[-163.86, -12.50] },
+          correct:"163.86 pies²; t = 12.50.",
+          explain:"Medias de referencia: Oeste 1148.00 (n = 4068); Este 984.14 (n = 1343). p < 0.001." }),
+        q({ id:"d1-t-4", topic:"t5", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial para la inmobiliaria sobre size Este vs Oeste, con α = 0.05: decisión sobre H0, comparación de p con α, y qué región tiene viviendas más grandes (pies²). Nunca escriba «acepto H0».",
+          keywords:[["rechaza"],["0.05"],["oeste","este"],["pies","size"]],
+          forbidden:[["acepto h0"]],
+          correct:"p < 0.001 ≤ 0.05: se rechaza H0. En la población, el Oeste tiene viviendas más grandes (163.86 pies² más en la muestra).",
+          explain:"t = 12.50. No se pide el IC porque el banco no lo reporta." }),
+        q({ id:"d1-t-5", topic:"t5", type:"interp", points:1,
+          prompt:"El mismo informe pide hhinc por sexo. Stata resta grupo 0 − grupo 1. Si male = 1 es hombre, ¿cómo lee la diferencia Mujer − Hombre y qué debe hacer si el signo sale al revés? El comando es ttest hhinc, by(male) unequal: explíquelo, no lo copie como única respuesta.",
+          keywords:[["grupo","0","diff","signo"],["mujer","hombre"]],
+          correct:"Si male=0 es mujer, Stata da Mujer − Hombre. Si el signo sale al revés, invierta y justifique; no se penaliza.",
+          explain:"El banco reporta Mujer − Hombre = −3627.47. t = −4.97." }),
+        q({ id:"d1-t-6", topic:"t5", type:"calc", points:1,
+          prompt:"Reporte la diferencia de medias de hhinc Mujer − Hombre y el t de Welch (dos decimales, con signo). Si calculó Hombre − Mujer, invierta el signo y justifique.",
+          expected:{ numbers:[-3627.47, -4.97], tol:0.01, altNumbers:[3627.47, 4.97] },
+          correct:"−3627.47; t = −4.97.",
+          explain:"p < 0.001. Las mujeres tienen menor hhinc en promedio." }),
+        q({ id:"d1-t-7", topic:"t5", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial para un informe de equidad salarial del hogar: ¿hay evidencia a α = 0.05 de que el hhinc medio difiere por sexo? Indique el sentido (quién tiene menos) y no acepte H0.",
+          keywords:[["hhinc","ingreso"],["mujer"],["rechaza"],["0.05"]],
+          forbidden:[["acepto h0"]],
+          correct:"Se rechaza H0 (p < 0.001). Las mujeres tienen, en promedio, 3627.47 menos de hhinc que los hombres (Mujer − Hombre).",
+          explain:"t = −4.97." }),
+        q({ id:"d1-t-8", topic:"t8", type:"stata", points:1.5,
+          prompt:"Otro analista estimó income (ingreso personal, $) con male, casado y yedu y pegó esta salida. Interprete el coeficiente de male para la gerencia de RR.HH.: dólares, categoría de referencia y si es significativo a 0.05.",
+          stata:`. regress income male casado yedu\nNumber of obs = 4463\nincome | Coef.    P>|t|\n  male | 14635.81  0.000\ncasado |  4091.74  0.0002\n  yedu |  3776.62  0.000\n _cons | -32949.61\nR-squared = 0.1150\nProb > F = 0.0000`,
+          expected:{ numbers:[14635.81], tol:0.02 },
+          keywords:[["hombre","male"],["mujer","referencia"],["dolar","income","ingreso"],["signific"]],
+          correct:"Comparado con mujeres, los hombres tienen en promedio 14,635.81 dólares más de income, ceteris paribus. p < 0.001: significativo.",
+          explain:"n = 4,463. R² = 0.1150. Medias de income: mujeres 13,844.56; hombres 29,554.83.",
+          stataCmd:"regress income male casado yedu" })
+      ]
+    };
   }
 
-  function qsGraph(ds) {
-    const topic = "t11";
-    const math = ds === "base5";
-    const qs = [
-      SQ({ id: ds+"-g-1", topic, type:"cmd", prompt:"Histograma con porcentajes y curva normal de la cuantitativa principal (Math / size / FINAID / price / Math). Escriba el comando.", cmd:[["histogram","hist"],["percent"],["normal"]], correct:"histogram var, percent normal", explain:"Luego título, subtítulo, leyenda y nota con fuente." }),
-      SQ({ id: ds+"-g-2", topic, type:"calc", prompt:"¿Cuántos elementos de presentación exige el examen en todo gráfico? (entero) y nómbrelo en la siguiente pregunta.", expected:{ numbers:[4], tol:0 }, correct:"4 (título, subtítulo, leyenda, nota con fuente).", explain:"Sin fuente se pierde puntaje." }),
-      SQ({ id: ds+"-g-3", topic, type:"interp", prompt:"Liste los cuatro elementos obligatorios de presentación del gráfico en el examen.", keywords:[["titulo"],["subtitulo"],["leyenda"],["nota","fuente"]], correct:"Título, subtítulo, leyenda y nota con fuente.", explain:"Sin fuente se pierde puntaje." }),
-      SQ({ id: ds+"-g-4", topic, type:"interp", prompt:"Cola a la derecha vs izquierda: nombre la asimetría.", keywords:[["positiva","derecha"]], correct:"Cola a la derecha = asimetría positiva; a la izquierda = negativa.", explain:"Math en base5 tiene asimetría −0.26 (ligeramente izquierda) si es esa base." }),
-      SQ({ id: ds+"-g-5", topic, type:"cmd", prompt:"Do-file mínimo: use + gráfico + nota. Incluya el use de esta base.", cmd:[["use","sysuse"],["histogram","graph"]], correct: DATASETS[ds].use + "  luego histogram/graph bar.", explain:"El estudiante abre la base en su PC." }),
-      SQ({ id: ds+"-g-6", topic, type:"stata", prompt:"¿Qué comando produjo un histograma percent normal? (lea el log)", stata:`. histogram Math, percent normal\n(output graph)`, keywords:[["histogram"],["percent"],["normal"]], correct:"histogram Math, percent normal", explain:"Sustituya Math por la variable de su base." }),
-      SQ({ id: ds+"-g-7", topic, type:"hypo", prompt:"H0: la media poblacional de la cuantitativa principal es un valor de referencia del curso si existe (Math = 75 o mpg = 20 o no invente). Si es Math use 75; si mpg use 20; si FINAID no hay μ0 en el banco: use H0 de igualdad de medias 0 entre grupos dummy.", hypo:{ param:"mu", h0eq:true, context: ds==="auto" ? ["20"] : ds==="base5" ? ["75"] : ["0"] }, correct:"H0 con μ y =.", explain:"No x̄." }),
-      SQ({ id: ds+"-g-8", topic, type:"interp", prompt:"¿Por qué tab no sirve bien para una cuantitativa continua con muchos valores?", keywords:[["much","continuo","infinit"]], correct:"Demasiadas categorías; use summarize o histogram.", explain:"tab es para categóricas." })
-    ];
-    if (math) {
-      qs.push(SQ({ id:"b5-g-9", topic, type:"calc", prompt:"El histograma de Math debe contrastarse con una normal: indique media y sd (2 decimales) y n.", expected:{ numbers:[65.55, 8.16, 296], tol:0.01 }, correct:"65.55; 8.16; n=296.", explain:"Asimetría −0.26; curtosis ≈ 0.42, cercana a normal." }));
-      qs.push(SQ({ id:"b5-g-10", topic, type:"calc", prompt:"Barras de Smoking por Sex: % no fumador en hombres y en mujeres (2 decimales).", expected:{ numbers:[72.11, 71.25], tol:0.01 }, correct:"72.11% y 71.25%.", explain:"Hombres: pasado 8.16%, actual 19.73%. Mujeres: 13.12% y 15.62%." }));
-    } else if (ds === "auto") {
-      qs.push(SQ({ id:"au-g-9", topic, type:"calc", prompt:"% de autos extranjeros (dos decimales o proporción 0.297).", expected:{ numbers:[0.297], tol:0.002 }, correct:"29.7% (22/74) o 0.297.", explain:"prtest foreign." }));
-      qs.push(SQ({ id:"au-g-10", topic, type:"cmd", prompt:"graph bar percent over(foreign).", cmd:[["graph"],["bar"],["foreign"]], correct:"graph bar (percent), over(foreign)", explain:"blabel format %4.1f." }));
-    } else if (ds === "finaid") {
-      qs.push(SQ({ id:"fi-g-9", topic, type:"calc", prompt:"Proporción media de MALE en la muestra (2 decimales) — es la media de la dummy.", expected:{ numbers:[0.46], tol:0.01 }, correct:"0.46", explain:"Usada en la predicción promedio." }));
-      qs.push(SQ({ id:"fi-g-10", topic, type:"cmd", prompt:"histogram FINAID, percent normal.", cmd:[["histogram"],["finaid"]], correct:"histogram FINAID, percent normal", explain:"Fuente en la nota." }));
-    } else {
-      qs.push(SQ({ id:"d1-g-9", topic, type:"calc", prompt:"Medias de size Oeste y Este (2 decimales) para anotar en un gráfico de barras.", expected:{ numbers:[1148.00, 984.14], tol:0.01 }, correct:"1148.00 y 984.14 pies².", explain:"n 4068 y 1343." }));
-      qs.push(SQ({ id:"d1-g-10", topic, type:"cmd", prompt:"graph bar de media de size over(east).", cmd:[["graph"],["bar"],["east"]], correct:"graph bar (mean) size, over(east)", explain:"O (percent) si es categórica owner." }));
-    }
-    return ten(qs);
+  function qsData1Chi() {
+    return {
+      etiqueta: "Chi-cuadrado (owner × east) y lectura de regresión de size",
+      questions: [
+        q({ id:"d1-ch-1", topic:"t6", type:"cmd", points:1,
+          prompt:"La inmobiliaria pregunta si ser dueño de la casa (owner) está asociado con vivir en el Este (east). Escriba el comando de Stata para la tabla cruzada con chi-cuadrado y frecuencias esperadas.",
+          cmd:[["tab"],["owner"],["east"],["chi2"]],
+          stataCmd:"tab owner east, chi2 expected",
+          correct:"tab owner east, chi2 expected",
+          explain:"Cola derecha. gl = (2−1)(2−1) = 1." }),
+        q({ id:"d1-ch-2", topic:"t6", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 del chi-cuadrado de independencia entre owner y east, en palabras y en el lenguaje de asociación (no use x̄ ni μ de size).",
+          hypo:{ param:"indep", h0eq:true, context:["independ"] },
+          correct:"H0: owner y east son independientes. H1: están asociadas.",
+          explain:"Chi-cuadrado no habla de medias." }),
+        q({ id:"d1-ch-3", topic:"t6", type:"calc", points:1.5,
+          prompt:"Reporte el estadístico de Pearson, los grados de libertad y el p-valor (cuatro decimales en p) de owner × east.",
+          expected:{ numbers:[6.8788, 1, 0.0087], tol:0.0002 },
+          correct:"χ² = 6.8788; gl = 1; p = 0.0087.",
+          explain:"Significativa al 0.05." }),
+        q({ id:"d1-ch-4", topic:"t6", type:"calc", points:1,
+          prompt:"Anote las cuatro frecuencias observadas en este orden: Oeste y no dueño; Oeste y dueño; Este y no dueño; Este y dueño.",
+          expected:{ numbers:[1880, 2188, 676, 667], tol:0 },
+          correct:"1880; 2188; 676; 667.",
+          explain:"Totales Oeste 4068 y Este 1343. El n de la tabla es 5411." }),
+        q({ id:"d1-ch-5", topic:"t6", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial para la inmobiliaria: a α = 0.05, ¿owner y región Este están asociados? ¿El chi-cuadrado demuestra que vivir en el Este causa ser dueño? Nunca «acepto H0».",
+          keywords:[["rechaza"],["asoci","relacion","independ"],["causal"]],
+          forbidden:[["acepto h0"]],
+          correct:"p = 0.0087 ≤ 0.05: se rechaza H0 de independencia. Hay asociación; no hay prueba de causalidad.",
+          explain:"χ² no indica dirección ni causa." }),
+        q({ id:"d1-ch-6", topic:"t6", type:"interp", points:1,
+          prompt:"Con las frecuencias que obtuvo (todas de cientos de hogares), ¿es razonable el supuesto de esperadas ≥ 5? Justifique en una o dos frases para el informe técnico.",
+          keywords:[["5"],["si","cumple","razon","grande"]],
+          correct:"Sí: las observadas son cientos, así que E ≥ 5 se cumple y no hace falta Fisher.",
+          explain:"Si fallara: tab owner east, exact." }),
+        q({ id:"d1-ch-7", topic:"t9", type:"interp", points:1.5,
+          prompt:"En un modelo múltiple de size, el coeficiente de owner es positivo y el de east es negativo (ceteris paribus, pies²). Redacte para la inmobiliaria qué significa owner = 1 respecto a no dueño, manteniendo hhinc, hhsize y east constantes. Use el valor de owner del banco.",
+          keywords:[["owner","dueno"],["366"],["pies","size"],["manteniendo","constante","ceteris"]],
+          correct:"Comparado con no dueños, los dueños tienen en promedio 366.12 pies² más de size, manteniendo lo demás constante.",
+          explain:"east = −106.63 pies² para el Este vs. no Este. R² = 0.4434; n = 5407; Root MSE = 343.44." }),
+        q({ id:"d1-ch-8", topic:"t9", type:"stata", points:1.5,
+          prompt:"Lea esta salida del modelo size = hhinc + hhsize + east + owner. ¿Cuál es el R² y el Root MSE? ¿El modelo global es significativo (Prob > F)?",
+          stata:`. regress size hhinc hhsize east owner\nNumber of obs = 5407\nsize | Coef.\n hhinc | 0.0046358\nhhsize | 83.56\n  east | -106.63\n owner | 366.12\n _cons | 550.58\nR-squared = 0.4434\nRoot MSE = 343.44\nProb > F = 0.0000`,
+          expected:{ numbers:[0.4434, 343.44], tol:0.01 },
+          keywords:[["signific","prob","global"]],
+          correct:"R² = 0.4434; Root MSE = 343.44. Prob > F = 0.0000: el modelo es globalmente significativo.",
+          explain:"MS residual = 117,948.68. Todas las pendientes p < 0.001.",
+          stataCmd:"regress size hhinc hhsize east owner" })
+      ]
+    };
   }
 
-  function qsOut(ds) {
-    const topic = "t8";
-    if (ds === "data1") {
-      return ten([
-        SQ({ id:"d1-o-1", topic, type:"stata", prompt:"Interprete el coeficiente de hhinc (pies²) en esta salida de regresión simple.", stata:`. regress size hhinc\nNumber of obs = 5407\nsize | Coef.     P>|t|\nhhinc | 0.0082545  0.000\n_cons | 800.98     0.000\nR-squared = 0.2299\nProb > F = 0.0000`, expected:{ numbers:[0.0082545], tol:0.0001 }, keywords:[["hhinc"],["size","pies"],["promedio"]], correct:"Por cada unidad de hhinc, size sube 0.0082545 pies² en promedio.", explain:"p < 0.001. R² = 0.2299." }),
-        SQ({ id:"d1-o-2", topic, type:"calc", prompt:"R² y n de la salida anterior.", expected:{ numbers:[0.2299, 5407], tol:0.0001 }, correct:"0.2299; 5407.", explain:"Prob > F = 0.0000: modelo global significativo." }),
-        SQ({ id:"d1-o-3", topic, type:"interp", prompt:"En el modelo múltiple, interprete owner 366.12 ceteris paribus.", stata:`. regress size hhinc hhsize east owner\nNumber of obs = 5407\neast | -106.63\nowner|  366.12\nR-squared = 0.4434\nRoot MSE = 343.44\nProb > F = 0.0000`, keywords:[["owner"],["366"],["manteniendo","constante"],["size","pies"]], correct:"Dueños: +366.12 pies² vs no dueños, ceteris paribus.", explain:"east −106.63." }),
-        SQ({ id:"d1-o-4", topic, type:"calc", prompt:"Root MSE y R² del múltiple.", expected:{ numbers:[343.44, 0.4434], tol:0.01 }, correct:"343.44; 0.4434.", explain:"MS = 117948.68." }),
-        SQ({ id:"d1-o-5", topic, type:"interp", prompt:"¿El modelo global es significativo? Use Prob > F.", keywords:[["prob","f","global","modelo"],["signific","rechaza"]], correct:"Prob > F = 0.0000: se rechaza que todos los B = 0.", explain:"n = 5407." }),
-        SQ({ id:"d1-o-6", topic, type:"hypo", prompt:"H0 para east en el múltiple.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_east = 0.", explain:"Se rechaza." }),
-        SQ({ id:"d1-o-7", topic, type:"cmd", prompt:"Comando que produjo la salida múltiple.", cmd:[["regress","reg"],["size"],["east"]], correct:"regress size hhinc hhsize east owner", explain:"Do-file 0 antes." }),
-        SQ({ id:"d1-o-8", topic, type:"calc", prompt:"east en el múltiple (signo y 2 decimales).", expected:{ numbers:[-106.63], tol:0.01 }, correct:"−106.63", explain:"Referencia: no Este." }),
-        SQ({ id:"d1-o-9", topic, type:"interp", prompt:"rooms = 203.10, R² = 0.6982. Interprete rooms (ceteris paribus, pies²).", keywords:[["rooms","cuartos"],["203"],["size","pies"]], correct:"Por cada cuarto adicional, size sube 203.10 pies² en promedio, ceteris paribus.", explain:"R² = 0.6982; n = 5407." }),
-        SQ({ id:"d1-o-10", topic, type:"interp", prompt:"¿R² 0.4434 vs 0.2299 significa que el múltiple es «la causa» de size? ", keywords:[["no"],["causal","causa"]], correct:"No. Solo explica más varianza.", explain:"R² no es causalidad." })
-      ]);
-    }
-    if (ds === "finaid") {
-      return ten([
-        SQ({ id:"fi-o-1", topic, type:"stata", prompt:"¿HSRANK es significativa en el modelo 1? p y decisión.", stata:`. regress FINAID HSRANK\nNumber of obs = 50\nHSRANK | 64.68  P>|t| = 0.105\n_cons | 6396.89\nR-squared = 0.0538\nRoot MSE = 5272.98\nProb > F = 0.105`, expected:{ numbers:[0.105], tol:0.001 }, keywords:[["no"],["signific"]], forbidden:[["acepto h0"]], correct:"p = 0.105: no significativa. No se rechaza B = 0.", explain:"R² = 0.0538." }),
-        SQ({ id:"fi-o-2", topic, type:"calc", prompt:"R² del modelo 2 y ΔR².", stata:`. regress FINAID HSRANK PARENT MALE\nNumber of obs = 50\nR-squared = 0.7646\nMALE | -1570.14  P>|t| = 0.051\nPARENT | -0.3428 p=0.000\nHSRANK | 83.26 p=0.000\nRoot MSE = 2686.57\nProb > F = 0.0000`, expected:{ numbers:[0.7646, 0.7108], tol:0.0001 }, correct:"0.7646 y 0.7108.", explain:"0.7646 − 0.0538." }),
-        SQ({ id:"fi-o-3", topic, type:"interp", prompt:"Interprete MALE en esa salida (referencia mujer, dólares).", keywords:[["male","hombre"],["1570"],["mujer"],["signific","0.051"]], correct:"−1570.14 dólares vs mujeres, ceteris paribus. p=0.051 no significativa a 0.05.", explain:"Root MSE 2686.57." }),
-        SQ({ id:"fi-o-4", topic, type:"interp", prompt:"Prob > F = 0.0000 en el modelo 2: significado.", keywords:[["modelo","global","f"],["signific"]], correct:"El modelo 2 es globalmente significativo.", explain:"Al menos un B ≠ 0." }),
-        SQ({ id:"fi-o-5", topic, type:"hypo", prompt:"H0 de MALE.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_MALE = 0.", explain:"No se rechaza a 0.05." }),
-        SQ({ id:"fi-o-6", topic, type:"cmd", prompt:"Comando del modelo 2.", cmd:[["regress"],["finaid"],["male"]], correct:"regress FINAID HSRANK PARENT MALE", explain:"n=50." }),
-        SQ({ id:"fi-o-7", topic, type:"calc", prompt:"Root MSE modelo 2.", expected:{ numbers:[2686.57], tol:0.02 }, correct:"2686.57", explain:"MS = 7217682.80." }),
-        SQ({ id:"fi-o-8", topic, type:"interp", prompt:"PARENT −0.3428: interpretación ceteris paribus.", keywords:[["parent"],["0.3428","0.34"],["finaid","dolar"]], correct:"Cada dólar más de PARENT reduce FINAID en 0.3428 dólares en promedio, ceteris paribus.", explain:"p < 0.001." }),
-        SQ({ id:"fi-o-9", topic, type:"calc", prompt:"Predicción hombre 21 / 8363 (dólares, 2 decimales).", expected:{ numbers:[7124.91], tol:0.5 }, correct:"7124.91", explain:"Del banco." }),
-        SQ({ id:"fi-o-10", topic, type:"interp", prompt:"¿R² 0.76 prueba que PARENT causa FINAID?", keywords:[["no"],["causal"]], correct:"No. Correlación/regresión ≠ causalidad.", explain:"Aunque r = −0.8043." })
-      ]);
-    }
-    if (ds === "campus") {
-      return ten([
-        SQ({ id:"cp-o-1", topic, type:"stata", prompt:"Interprete el IC y p de Math (H − M).", stata:`. ttest Math, by(hombre) unequal\nDiff = 2.22\n[95% Conf. Interval] [0.64; 3.81]\nPr(|T| > |t|) = 0.006\nNumber of obs ≈ H 188–198, M 213–219`, expected:{ numbers:[2.22, 0.006], tol:0.01 }, keywords:[["cero","0"],["hombre"]], correct:"+2.22 puntos; IC no contiene 0; p=0.006 se rechaza H0.", explain:"Hombres mayores." }),
-        SQ({ id:"cp-o-2", topic, type:"interp", prompt:"English: p=0.974, IC [−1.40; 1.35]. Decisión.", keywords:[["english"],["no se rechaza","no rechaza"],["cero","0"]], forbidden:[["acepto h0"]], correct:"Contiene 0; no se rechaza H0.", explain:"Medias 82.73 vs 82.75." }),
-        SQ({ id:"cp-o-3", topic, type:"calc", prompt:"Writing: diferencia y t.", expected:{ numbers:[-4.60, -9.15], tol:0.01, altNumbers:[4.60, 9.15] }, correct:"−4.60; t ≈ −9.15.", explain:"p < 0.001." }),
-        SQ({ id:"cp-o-4", topic, type:"interp", prompt:"Si su diff es Mujer − Hombre = −2.22 en Math, ¿está mal?", keywords:[["signo","invert","grupo","encode","mujer"]], correct:"No, si Stata restó grupo0−grupo1 y lo explica.", explain:"Se acepta el signo opuesto justificado." }),
-        SQ({ id:"cp-o-5", topic, type:"hypo", prompt:"H0 Math.", hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0.", explain:"μ." }),
-        SQ({ id:"cp-o-6", topic, type:"cmd", prompt:"Comando de la salida.", cmd:[["ttest"],["math"]], correct:"ttest Math, by(hombre) unequal", explain:"Welch." }),
-        SQ({ id:"cp-o-7", topic, type:"calc", prompt:"Medias Math H y M.", expected:{ numbers:[66.56, 64.33], tol:0.01 }, correct:"66.56 y 64.33.", explain:"Puntos." }),
-        SQ({ id:"cp-o-8", topic, type:"interp", prompt:"Reading p=0.680: evidencia de diferencia?", keywords:[["reading"],["no"]], forbidden:[["acepto h0"]], correct:"No hay evidencia suficiente; no se rechaza H0.", explain:"IC contiene 0." }),
-        SQ({ id:"cp-o-9", topic, type:"calc", prompt:"IC Writing [LI; LS].", expected:{ numbers:[-5.58, -3.61], tol:0.01 }, correct:"[−5.58; −3.61]", explain:"No contiene 0." }),
-        SQ({ id:"cp-o-10", topic, type:"interp", prompt:"Plantilla 95% para el IC de Math.", keywords:[["95"],["poblacion"],["math"],["0.64"],["3.81"]], correct:"Estoy un 95% confiado de que, en la población, la diferencia de Math está entre 0.64 y 3.81 puntos. No contiene 0.", explain:"Puntos." })
-      ]);
-    }
-    if (ds === "base5") {
-      return ten([
-        SQ({ id:"b5-o-1", topic, type:"stata", prompt:"Lea media, sd y n de Math. Calcule (en la salida ya está) Z vs 75 si aparece.", stata:`. summarize Math\nObs 296  Mean 65.55  Std. Dev. 8.16\n. * Z = (65.55-75)/(8.16/sqrt(296)) = -19.92`, expected:{ numbers:[65.55, 8.16, -19.92], tol:0.01 }, correct:"65.55; 8.16; Z=−19.92.", explain:"n=296." }),
-        SQ({ id:"b5-o-2", topic, type:"interp", prompt:"Con Z=−19.92, α=0.05, conclusión sobre μ=75.", keywords:[["rechaza"],["75"],["math"]], forbidden:[["acepto h0"]], correct:"Se rechaza H0: μ no es 75 puntos.", explain:"p≈0." }),
-        SQ({ id:"b5-o-3", topic, type:"calc", prompt:"IC StudyTime [LI; LS].", expected:{ numbers:[6.81, 7.82], tol:0.01 }, correct:"[6.81; 7.82]", explain:"n=281; media 7.31." }),
-        SQ({ id:"b5-o-4", topic, type:"interp", prompt:"Plantilla del IC de StudyTime (horas).", keywords:[["95"],["poblacion"],["horas"],["6.81"],["7.82"]], correct:"Estoy un 95% confiado… 6.81 a 7.82 horas.", explain:"Contiene 7." }),
-        SQ({ id:"b5-o-5", topic, type:"hypo", prompt:"H0 Math = 75.", hypo:{ param:"mu", h0eq:true, context:["75"] }, correct:"H0: μ = 75.", explain:"μ." }),
-        SQ({ id:"b5-o-6", topic, type:"cmd", prompt:"ztest Math == 75.", cmd:[["ztest"],["75"]], correct:"ztest Math == 75", explain:"O ttest." }),
-        SQ({ id:"b5-o-7", topic, type:"calc", prompt:"Asimetría de Math.", expected:{ numbers:[-0.26], tol:0.01 }, correct:"−0.26", explain:"Curtosis ≈ 0.42, cercana a normal." }),
-        SQ({ id:"b5-o-8", topic, type:"interp", prompt:"Asimetría −0.26: ¿cola a qué lado?", keywords:[["izquierda","negativ"]], correct:"Asimetría negativa: cola a la izquierda (leve).", explain:"Cercana a simétrica." }),
-        SQ({ id:"b5-o-9", topic, type:"calc", prompt:"% In state.", expected:{ numbers:[78.83], tol:0.01 }, correct:"78.83%", explain:"242/307." }),
-        SQ({ id:"b5-o-10", topic, type:"cmd", prompt:"ci means StudyTime.", cmd:[["ci"],["studytime"]], correct:"ci means StudyTime, level(95)", explain:"n=281." })
-      ]);
-    }
-    return ten([
-      SQ({ id:"au-o-1", topic, type:"stata", prompt:"Interprete mpg en esta regresión (dólares).", stata:`. regress price mpg foreign\nNumber of obs = 74\nprice | Coef.   P>|t|\nmpg | -294.20  0.000\nforeign | 1767.29  0.014\n_cons | 11905.42\nR-squared = 0.2838\nProb > F = 0.0000`, expected:{ numbers:[-294.20], tol:0.01 }, keywords:[["mpg"],["dolar","price"],["disminu","baja"]], correct:"−294.20 dólares por mpg, ceteris paribus.", explain:"p < 0.001." }),
-      SQ({ id:"au-o-2", topic, type:"calc", prompt:"R² y p de foreign.", expected:{ numbers:[0.2838, 0.014], tol:0.001 }, correct:"0.2838; 0.014.", explain:"n=74." }),
-      SQ({ id:"au-o-3", topic, type:"interp", prompt:"foreign 1767.29 vs domésticos.", keywords:[["foreign","extranj"],["1767"],["domest"]], correct:"+1767.29 dólares vs domésticos, ceteris paribus. p=0.014 significativa.", explain:"Dummy." }),
-      SQ({ id:"au-o-4", topic, type:"interp", prompt:"Prob > F = 0.0000.", keywords:[["signific","modelo","global"]], correct:"Modelo global significativo.", explain:"Rechaza todos B=0." }),
-      SQ({ id:"au-o-5", topic, type:"hypo", prompt:"H0 mpg.", hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_mpg = 0.", explain:"Se rechaza." }),
-      SQ({ id:"au-o-6", topic, type:"cmd", prompt:"Comando de la salida.", cmd:[["regress"],["price"],["mpg"]], correct:"regress price mpg foreign", explain:"sysuse auto." }),
-      SQ({ id:"au-o-7", topic, type:"calc", prompt:"Intercepto.", expected:{ numbers:[11905.42], tol:0.01 }, correct:"11905.42", explain:"mpg=0 poco realista." }),
-      SQ({ id:"au-o-8", topic, type:"interp", prompt:"R² 0.2838 y causalidad.", keywords:[["28"],["no"],["causal"]], correct:"28.38% de varianza de price; no causalidad.", explain:"n=74." }),
-      SQ({ id:"au-o-9", topic, type:"calc", prompt:"p bilateral mpg por foreign (equal) de la guía.", expected:{ numbers:[0.0005], tol:0.0002 }, correct:"0.0005", explain:"Nacionales rinden menos." }),
-      SQ({ id:"au-o-10", topic, type:"interp", prompt:"sdtest p=0.055: ¿unequal obligatorio?", keywords:[["0.055"],["no se rechaza","no rechaza","igual"]], forbidden:[["acepto h0"]], correct:"No se rechaza igualdad de varianzas; se puede usar equal.", explain:"robvar p=0.169." })
-    ]);
+  function qsData1RegS() {
+    return {
+      etiqueta: "Regresión simple de size sobre hhinc",
+      questions: [
+        q({ id:"d1-rs-1", topic:"t8", type:"cmd", points:1,
+          prompt:"La inmobiliaria quiere un modelo simple: tamaño de la vivienda (size, pies²) en función del ingreso del hogar (hhinc). Escriba el comando de Stata.",
+          cmd:[["regress","reg"],["size"],["hhinc"]],
+          stataCmd:"regress size hhinc",
+          correct:"regress size hhinc",
+          explain:"n = 5,407." }),
+        q({ id:"d1-rs-2", topic:"t8", type:"calc", points:1.5,
+          prompt:"Reporte la ecuación estimada: intercepto y pendiente de hhinc (use los decimales de Stata en la pendiente).",
+          expected:{ numbers:[800.98, 0.0082545], tol:0.0001 },
+          correct:"size = 800.98 + 0.0082545·hhinc",
+          explain:"p(hhinc) < 0.001." }),
+        q({ id:"d1-rs-3", topic:"t8", type:"calc", points:1,
+          prompt:"La inmobiliaria pregunta qué tan bien ajusta ese modelo simple. Reporte solo el R² con cuatro decimales. El n del modelo no se pide en esta pregunta.",
+          expected:{ numbers:[0.2299], tol:0.0001 },
+          correct:"R² = 0.2299.",
+          explain:"La base tiene 5,411 filas; el modelo usa 5,407." }),
+        q({ id:"d1-rs-4", topic:"t8", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 a dos colas para la pendiente de hhinc en el modelo simple de size. Use B1 (no el valor muestral) y recuerde que H0 lleva el signo igual.",
+          hypo:{ param:"b", h0eq:true, context:["0"] },
+          correct:"H0: B1 = 0. H1: B1 ≠ 0.",
+          explain:"Se rechaza (p < 0.001)." }),
+        q({ id:"d1-rs-5", topic:"t8", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial para la inmobiliaria interpretando la pendiente: pies², «en promedio», y si hhinc es significativa a α = 0.05.",
+          keywords:[["hhinc","ingreso"],["pies","size"],["promedio"],["signific","rechaza"]],
+          correct:"Por cada unidad adicional de hhinc, size aumenta en promedio 0.0082545 pies². p < 0.001: la pendiente es significativa.",
+          explain:"No convierta esto en causalidad de política pública." }),
+        q({ id:"d1-rs-6", topic:"t8", type:"interp", points:1.5,
+          prompt:"Interprete el R² para un informe a inversionistas: qué porcentaje de la varianza de size explica hhinc solo. ¿Eso prueba que el ingreso causa el tamaño?",
+          keywords:[["22.99","0.2299","23%","varianza"],["size"],["causal"]],
+          correct:"hhinc explica el 22.99% de la varianza de size. No implica causalidad.",
+          explain:"El 77% queda en el residual." }),
+        q({ id:"d1-rs-7", topic:"t8", type:"interp", points:1,
+          prompt:"La constante del modelo, ¿se puede leer como el tamaño esperado cuando hhinc = 0? Responda con cautela para la inmobiliaria.",
+          keywords:[["800.98","constante","intercepto"],["cero","0"],["sentido","cautel","no","realista"]],
+          correct:"Cuando hhinc = 0, size esperado es 800.98 pies², pero hhinc = 0 casi no se observa: hay que ser cauto.",
+          explain:"La constante se interpreta solo si X = 0 tiene sentido." }),
+        q({ id:"d1-rs-8", topic:"t9", type:"stata", points:1.5,
+          prompt:"Más tarde se añadió rooms. Lea esta salida: interprete el coeficiente de rooms (pies², ceteris paribus) para la inmobiliaria y reporte el R².",
+          stata:`. regress size hhinc hhsize rooms\nsize | Coef.\n hhinc | 0.003006\nhhsize | 6.98\n rooms | 203.10\n _cons | 132.65\nR-squared = 0.6982`,
+          expected:{ numbers:[203.10, 0.6982], tol:0.01 },
+          keywords:[["rooms","cuartos"],["pies","size"],["manteniendo","constante","promedio"]],
+          correct:"Por cada cuarto adicional, size aumenta en promedio 203.10 pies², manteniendo hhinc y hhsize constantes. R² = 0.6982.",
+          explain:"n = 5,407.",
+          stataCmd:"regress size hhinc hhsize rooms" })
+      ]
+    };
+  }
+
+  function qsData1RegM() {
+    return {
+      etiqueta: "Regresión múltiple de size",
+      questions: [
+        q({ id:"d1-rm-1", topic:"t9", type:"cmd", points:1,
+          prompt:"La inmobiliaria pide un modelo de size (pies²) con hhinc, hhsize, east y owner. Escriba el comando de Stata (east y owner ya existen tras el do-file 0).",
+          cmd:[["regress","reg"],["size"],["owner"]],
+          stataCmd:"regress size hhinc hhsize east owner",
+          correct:"regress size hhinc hhsize east owner",
+          explain:"n = 5,407. Todas p < 0.001." }),
+        q({ id:"d1-rm-2", topic:"t9", type:"calc", points:1.5,
+          prompt:"Del modelo de size con hhinc, hhsize, east y owner, reporte los coeficientes de east y de owner (dos decimales, con signo) para el informe de la inmobiliaria.",
+          expected:{ numbers:[-106.63, 366.12], tol:0.01 },
+          correct:"east = −106.63; owner = 366.12.",
+          explain:"Dummies 0/1. Referencias: no Este y no dueño." }),
+        q({ id:"d1-rm-3", topic:"t9", type:"calc", points:1,
+          prompt:"Del mismo modelo múltiple de size, reporte el R², el Root MSE y el n. Use punto decimal y los valores del banco.",
+          expected:{ numbers:[0.4434, 343.44, 5407], tol:0.01 },
+          correct:"R² = 0.4434; Root MSE = 343.44; n = 5,407.",
+          explain:"MS residual = 117,948.68." }),
+        q({ id:"d1-rm-4", topic:"t9", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 a dos colas para el coeficiente de east (Este vs. no Este) en el modelo múltiple de size. Use B_east.",
+          hypo:{ param:"b", h0eq:true, context:["0"] },
+          correct:"H0: B_east = 0. H1: B_east ≠ 0.",
+          explain:"Se rechaza (p < 0.001)." }),
+        q({ id:"d1-rm-5", topic:"t9", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial para la inmobiliaria sobre east: pies², categoría de referencia (no Este) y «manteniendo lo demás constante».",
+          keywords:[["east","este"],["106.63","106.6"],["pies","size"],["manteniendo","constante","ceteris"]],
+          correct:"Comparado con no Este, el Este tiene en promedio 106.63 pies² menos de size, manteniendo hhinc, hhsize y owner constantes.",
+          explain:"p < 0.001." }),
+        q({ id:"d1-rm-6", topic:"t9", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial sobre owner para un cliente que duda entre comprar o alquilar: pies², referencia no dueño, ceteris paribus.",
+          keywords:[["owner","dueno"],["366"],["pies","size"],["manteniendo","constante"]],
+          correct:"Comparado con no dueños, los dueños tienen en promedio 366.12 pies² más de size, manteniendo lo demás constante.",
+          explain:"Dummy 0/1." }),
+        q({ id:"d1-rm-7", topic:"t9", type:"interp", points:1,
+          prompt:"El modelo simple size ~ hhinc tenía un R² menor que este múltiple. Explique a la gerencia qué ganó el múltiple en términos de varianza explicada, sin afirmar causalidad. No calcule una resta que el banco no publica como ΔR² de vivienda.",
+          keywords:[["varianza","explica","r2","r²"],["mas","mayor","sube"],["causal"]],
+          correct:"El múltiple explica más varianza de size (R² 0.4434 frente a 0.2299 del simple). Eso no prueba causalidad.",
+          explain:"No se pide ΔR² de vivienda porque el banco no la lista (sí lista 0.2299 y 0.4434 por separado)." }),
+        q({ id:"d1-rm-8", topic:"t12", type:"stata", points:1.5,
+          prompt:"Antes de modelar, se corrió pwcorr. Lea r de size con rooms y dígale a la inmobiliaria si es significativa a 0.05 y si implica que los cuartos causan el tamaño.",
+          stata:`. pwcorr size rooms, sig star(.05)\n             size    rooms\nsize        1.0000\nrooms       0.8190* 1.0000\n            0.0000`,
+          expected:{ numbers:[0.8190], tol:0.0001 },
+          keywords:[["signific"],["causal"]],
+          correct:"size y rooms r=0.8190, significativa (p < 0.001). No implica causalidad.",
+          explain:"También size y hhinc r=0.4795; size y hhsize r=0.4159.",
+          stataCmd:"pwcorr size rooms, sig star(.05)" })
+      ]
+    };
+  }
+
+  function qsData1Clean() {
+    return {
+      etiqueta: "Limpieza (do-file 0) y uso de las dummies",
+      questions: [
+        q({ id:"d1-cl-1", topic:"t10", type:"cmd", points:1.5,
+          prompt:"La inmobiliaria recibe sex (1 = Male, 2 = Female) y pide una dummy male (1 = hombre) con etiquetas. Escriba los comandos del do-file (recode o gen, label define y label values), respetando missing.",
+          cmd:[["label"],["gen","generate","recode"]],
+          stataCmd:'recode sex (1=1) (2=0), generate(male)  o  gen male = (sex==1) if !missing(sex)',
+          correct:"gen male = (sex==1) if !missing(sex)  luego label define malelbl 0 \"mujer\" 1 \"hombre\"  y label values male malelbl",
+          explain:"El do-file 0 también crea owner, east y casado. Se guarda el .do, no el .dta." }),
+        q({ id:"d1-cl-2", topic:"t10", type:"interp", points:1.5,
+          prompt:"En el examen piden «guardar». ¿Qué archivo entrega a la profesora y por qué no basta con el .dta? Responda en dos frases para un compañero que nunca ha usado do-files.",
+          keywords:[["do",".do","do-file"],["dta"]],
+          correct:"Se entrega el do-file (.do), que reproduce la limpieza. El .dta solo es el estado actual de los datos.",
+          explain:"Regla del curso." }),
+        q({ id:"d1-cl-3", topic:"t10", type:"interp", points:1,
+          prompt:"Explique por qué debe escribir if !missing(sex) al crear male, y qué pasaría si lo omite.",
+          keywords:[["missing","faltant"],["0","cero"]],
+          correct:"Sin if !missing, los missing se vuelven 0 y se inventan mujeres. Los missing deben quedar missing.",
+          explain:"No inventar ceros." }),
+        q({ id:"d1-cl-4", topic:"t5", type:"hypo", points:1,
+          prompt:"Con la dummy male, se comparará income entre hombres y mujeres. Redacte H0 y H1 a dos colas para las medias poblacionales.",
+          hypo:{ param:"mu", h0eq:true, context:["0"] },
+          correct:"H0: μhombres − μmujeres = 0. H1: ≠ 0.",
+          explain:"Sigue siendo sobre μ, no sobre la dummy." }),
+        q({ id:"d1-cl-5", topic:"t9", type:"calc", points:1.5,
+          prompt:"Tras crear male, se estima income ~ male + casado + yedu. Reporte el coeficiente de male (dólares, dos decimales) y el de yedu.",
+          expected:{ numbers:[14635.81, 3776.62], tol:0.02 },
+          correct:"male = 14,635.81; yedu = 3,776.62.",
+          explain:"n = 4,463. R² = 0.1150. casado = 4,091.74 (p = 0.0002)." }),
+        q({ id:"d1-cl-6", topic:"t9", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial de male en ese modelo de income: dólares, referencia mujer, ceteris paribus, y si es significativo a 0.05.",
+          keywords:[["hombre","male"],["mujer"],["14635","14636","dolar"],["manteniendo","constante","ceteris"]],
+          correct:"Comparado con mujeres, los hombres tienen en promedio 14,635.81 dólares más de income, manteniendo casado y yedu constantes. p < 0.001: significativo.",
+          explain:"Medias muestrales de income: mujeres 13,844.56; hombres 29,554.83." }),
+        q({ id:"d1-cl-7", topic:"t10", type:"calc", points:1,
+          prompt:"Tras crear male, el modelo de income usa menos filas que la base completa. Reporte el n de esa regresión de income (entero del banco).",
+          expected:{ numbers:[4463], tol:0 },
+          correct:"4,463",
+          explain:"La base tiene 5,411; income tiene missing. encode edu, gen(edu_n) si hace falta una de texto." }),
+        q({ id:"d1-cl-8", topic:"t6", type:"stata", points:1.5,
+          prompt:"Con owner y east ya creadas, un compañero obtuvo esta tabla. Reporte χ² y p y concluya si hay asociación a α = 0.05.",
+          stata:`. tab owner east, chi2\nPearson chi2(1) = 6.8788\nPr = 0.0087`,
+          expected:{ numbers:[6.8788, 0.0087], tol:0.0002 },
+          keywords:[["rechaza"]],
+          forbidden:[["acepto h0"]],
+          correct:"χ² = 6.8788; p = 0.0087: se rechaza independencia.",
+          explain:"gl = 1. No causalidad.",
+          stataCmd:"tab owner east, chi2 expected" })
+      ]
+    };
+  }
+
+  function qsData1Graph() {
+    return {
+      etiqueta: "Gráficos de vivienda y descriptivas de size por región",
+      questions: [
+        q({ id:"d1-g-1", topic:"t11", type:"cmd", points:1.5,
+          prompt:"La inmobiliaria pide un histograma del tamaño de las viviendas (size) en porcentajes, con curva normal. Escriba el comando de Stata y, debajo, indique los cuatro elementos de presentación que el examen exige (título, subtítulo, leyenda y nota con fuente).",
+          cmd:[["histogram","hist"],["percent"],["normal"]],
+          keywords:[["titulo"],["subtitulo"],["leyenda"],["nota","fuente"]],
+          stataCmd:"histogram size, percent normal",
+          correct:"histogram size, percent normal. Obligatorio: título, subtítulo, leyenda y nota con fuente.",
+          explain:"graph bar (percent), over(east) si piden barras de una categórica." }),
+        q({ id:"d1-g-2", topic:"t11", type:"interp", points:1,
+          prompt:"Explique a un diseñador del informe qué es asimetría positiva y negativa (cola a la derecha vs. izquierda) para que no ponga mal el comentario bajo el histograma de size.",
+          keywords:[["positiva","derecha"],["negativa","izquierda"]],
+          correct:"Cola a la derecha = asimetría positiva; cola a la izquierda = negativa.",
+          explain:"No invente la asimetría de size: el banco no la reporta." }),
+        q({ id:"d1-g-3", topic:"t11", type:"calc", points:1,
+          prompt:"Después de graph bar (mean) size, over(east), anote en el pie la diferencia de medias Oeste − Este en pies² (dos decimales). El comando del gráfico no se califica aquí.",
+          expected:{ numbers:[163.86], tol:0.01, altNumbers:[-163.86] },
+          correct:"163.86 pies² (Oeste − Este).",
+          explain:"t = 12.50; p < 0.001. Medias 1,148.00 y 984.14." }),
+        q({ id:"d1-g-4", topic:"t5", type:"calc", points:1.5,
+          prompt:"Para anotar el gráfico, calcule en Stata las medias de size (pies², dos decimales) del Oeste y del Este, en ese orden, y los n de cada grupo.",
+          expected:{ numbers:[1148.00, 984.14, 4068, 1343], tol:0.01 },
+          correct:"Oeste 1,148.00 (n = 4,068); Este 984.14 (n = 1,343).",
+          explain:"Welch: diferencia 163.86; t = 12.50; p < 0.001." }),
+        q({ id:"d1-g-5", topic:"t5", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 a dos colas para las medias poblacionales de size Oeste vs Este.",
+          hypo:{ param:"mu", h0eq:true, context:["0"] },
+          correct:"H0: μO − μE = 0. H1: ≠ 0.",
+          explain:"μ, no x̄." }),
+        q({ id:"d1-g-6", topic:"t5", type:"interp", points:1.5,
+          prompt:"Redacte la conclusión gerencial de esa comparación de size para un folleto regional: decisión a α = 0.05 y qué región tiene casas más grandes. Nunca «acepto H0».",
+          keywords:[["rechaza"],["oeste","este"],["pies","size"]],
+          forbidden:[["acepto h0"]],
+          correct:"Se rechaza H0 (p < 0.001). El Oeste tiene viviendas más grandes en promedio.",
+          explain:"t = 12.50." }),
+        q({ id:"d1-g-7", topic:"t11", type:"interp", points:1,
+          prompt:"¿Por qué no debe usar tab size para describir el tamaño de la vivienda en este informe?",
+          keywords:[["continu","much","infinit","categor"]],
+          correct:"size es cuantitativa continua con demasiados valores; use summarize o histogram.",
+          explain:"tab es para categóricas." }),
+        q({ id:"d1-g-8", topic:"t8", type:"stata", points:1.5,
+          prompt:"Junto al gráfico, un colega pegó la regresión simple. Interprete la pendiente de hhinc (pies²) para la inmobiliaria y reporte el R².",
+          stata:`. regress size hhinc\nNumber of obs = 5407\nsize | Coef.     P>|t|\nhhinc | 0.0082545  0.000\n_cons | 800.98     0.000\nR-squared = 0.2299\nProb > F = 0.0000`,
+          expected:{ numbers:[0.0082545, 0.2299], tol:0.0001 },
+          keywords:[["hhinc"],["pies","size"],["promedio"]],
+          correct:"Por cada unidad de hhinc, size sube 0.0082545 pies² en promedio. R² = 0.2299.",
+          explain:"p < 0.001.",
+          stataCmd:"regress size hhinc" })
+      ]
+    };
+  }
+
+  function qsData1Out() {
+    return {
+      etiqueta: "Lectura de la regresión múltiple de size (y un dato de correlación distinto)",
+      questions: [
+        q({ id:"d1-o-1", topic:"t9", type:"stata", points:1.5,
+          prompt:"La inmobiliaria recibió esta salida. Interprete owner para un cliente (pies², referencia no dueño, ceteris paribus).",
+          stata:`. regress size hhinc hhsize east owner\n(se omite el resto de la tabla: usted debe estimar el modelo completo en Stata)\n owner | 366.12      0.000`,
+          expected:{ numbers:[366.12], tol:0.01 },
+          keywords:[["owner","dueno"],["pies","size"],["manteniendo","constante"]],
+          correct:"Comparado con no dueños, los dueños tienen +366.12 pies² de size en promedio, manteniendo hhinc, hhsize y east constantes.",
+          explain:"p < 0.001.",
+          stataCmd:"regress size hhinc hhsize east owner" }),
+        q({ id:"d1-o-2", topic:"t9", type:"interp", points:1.5,
+          prompt:"Con la misma salida, redacte la conclusión gerencial sobre east (pies², referencia no Este, ceteris paribus).",
+          keywords:[["east","este"],["106.63","106.6"],["pies","size"],["manteniendo","constante"]],
+          correct:"El Este tiene en promedio 106.63 pies² menos de size que el no Este, ceteris paribus.",
+          explain:"p < 0.001." }),
+        q({ id:"d1-o-3", topic:"t9", type:"calc", points:1,
+          prompt:"Estime usted el modelo completo size = hhinc + hhsize + east + owner (no está todo en la salida recortada) y reporte R², Root MSE y n.",
+          expected:{ numbers:[0.4434, 343.44, 5407], tol:0.01 },
+          correct:"0.4434; 343.44; 5,407.",
+          explain:"MS = 117,948.68. Prob > F = 0.0000." }),
+        q({ id:"d1-o-4", topic:"t9", type:"hypo", points:1,
+          prompt:"Redacte H0 y H1 para el coeficiente de owner en el modelo múltiple de size. Use B_owner y el signo igual en H0.",
+          hypo:{ param:"b", h0eq:true, context:["0"] },
+          correct:"H0: B_owner = 0. H1: ≠ 0.",
+          explain:"Se rechaza." }),
+        q({ id:"d1-o-5", topic:"t9", type:"interp", points:1,
+          prompt:"Prob > F = 0.0000 en esa salida: ¿qué le dice a la gerencia sobre el modelo global? No hable de un coeficiente individual.",
+          keywords:[["global","conjunto","modelo","f"],["signific","rechaza"]],
+          correct:"Se rechaza que todas las pendientes sean 0: el modelo es globalmente significativo.",
+          explain:"Eso no implica que cada variable sea «la causa» de size." }),
+        q({ id:"d1-o-6", topic:"t8", type:"cmd", points:1,
+          prompt:"Para comparar, estime también el modelo simple size sobre hhinc. Escriba el comando.",
+          cmd:[["regress","reg"],["size"],["hhinc"]],
+          stataCmd:"regress size hhinc",
+          correct:"regress size hhinc",
+          explain:"R² simple = 0.2299; pendiente 0.0082545." }),
+        q({ id:"d1-o-7", topic:"t8", type:"calc", points:1.5,
+          prompt:"Del modelo simple (no del múltiple de la salida), reporte intercepto y pendiente de hhinc.",
+          expected:{ numbers:[800.98, 0.0082545], tol:0.0001 },
+          correct:"800.98 y 0.0082545",
+          explain:"Esos números no aparecen en la tabla múltiple de arriba." }),
+        q({ id:"d1-o-8", topic:"t12", type:"interp", points:1.5,
+          prompt:"pwcorr de size y rooms no está en la tabla de arriba. Obténgala en Stata y redacte para la inmobiliaria el formato VAR1 y VAR2 r=0.xxxx, si es significativa y si hay causalidad.",
+          keywords:[["rooms"],["0.8190","0.819"],["causal"]],
+          correct:"size y rooms r=0.8190, significativa; no implica causalidad.",
+          explain:"p < 0.001. stataCmd: pwcorr size rooms, sig star(.05)" })
+      ]
+    };
+  }
+
+  function qsFinaidCorr() {
+    return { etiqueta: "Correlación y modelo 1 de FINAID", questions: [
+      q({ id:"fi-co-1", topic:"t12", type:"cmd", points:1,
+        prompt:"La oficina de ayuda financiera quiere ver cómo se relacionan FINAID (dólares de ayuda), PARENT (capacidad de los padres, $) y HSRANK. Escriba el comando pwcorr con p-valores y estrellas al 5%.",
+        cmd:[["pwcorr"],["finaid"],["sig"]], stataCmd:"pwcorr FINAID PARENT HSRANK, sig star(.05)",
+        correct:"pwcorr FINAID PARENT HSRANK, sig star(.05)", explain:"n = 50." }),
+      q({ id:"fi-co-2", topic:"t12", type:"calc", points:1,
+        prompt:"Reporte la correlación entre FINAID y PARENT en el formato exacto del curso: VAR1 y VAR2 r=0.xxxx (cuatro decimales y signo).",
+        expected:{ numbers:[-0.8043], tol:0.0001 }, correct:"FINAID y PARENT r=-0.8043",
+        explain:"p < 0.001, significativa." }),
+        q({ id:"fi-co-3", topic:"t12", type:"calc", points:1.5,
+        prompt:"Reporte la correlación entre FINAID y HSRANK en formato VAR1 y VAR2 r=0.xxxx (cuatro decimales). No reporte todavía el p: la decisión va en la pregunta de interpretación.",
+        expected:{ numbers:[0.2320], tol:0.0001 }, correct:"FINAID y HSRANK r=0.2320",
+        explain:"p = 0.105, NO significativa a 0.05. HSRANK y PARENT r=0.0975, p=0.501, no se pide aquí." }),
+      q({ id:"fi-co-4", topic:"t12", type:"hypo", points:1,
+        prompt:"Redacte H0 y H1 a dos colas para la correlación poblacional entre FINAID y PARENT (use ρ).",
+        hypo:{ param:"rho", h0eq:true, context:["0"] }, correct:"H0: ρ(FINAID, PARENT) = 0. H1: ρ ≠ 0.",
+        explain:"Se rechaza (p < 0.001)." }),
+      q({ id:"fi-co-5", topic:"t12", type:"interp", points:1.5,
+        prompt:"Redacte la conclusión gerencial para la oficina de ayuda: asociación entre FINAID y PARENT (dólares), significancia a α = 0.05 y si eso prueba que los padres «causan» menos ayuda.",
+        keywords:[["finaid"],["parent"],["-0.8043","-0.80"],["causal"]],
+        correct:"FINAID y PARENT r=-0.8043, fuerte, negativa y significativa. A mayor PARENT, menor FINAID en la muestra. No implica causalidad.",
+        explain:"p < 0.001." }),
+      q({ id:"fi-co-6", topic:"t12", type:"interp", points:1.5,
+        prompt:"La misma oficina pregunta si HSRANK sirve para predecir la ayuda solo con la correlación. Concluya a α = 0.05 sin «acepto H0».",
+        keywords:[["0.105"],["no"],["signific","rechaza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.105 > 0.05: la correlación no es significativa. No se rechaza ρ = 0. No hay evidencia suficiente de asociación lineal poblacional FINAID–HSRANK.",
+        explain:"r = 0.2320." }),
+      q({ id:"fi-co-7", topic:"t8", type:"interp", points:1,
+        prompt:"¿Le recomendaría a la oficina asignar la ayuda usando solo el ranking de secundaria? Fundamente con la significancia de FINAID–HSRANK (α = 0.05) y no acepte H0. El comando de la regresión simple es regress FINAID HSRANK: no lo copie aquí; interprételo.",
+        keywords:[["0.105"],["no"],["signific","rechaza"]], forbidden:[["acepto h0"]],
+        correct:"No: p = 0.105 > 0.05, la correlación (y la pendiente simple) no es significativa. No se rechaza ρ = 0 ni B1 = 0.",
+        explain:"R² del modelo 1 = 0.0538." }),
+      q({ id:"fi-co-8", topic:"t8", type:"stata", points:1.5,
+        prompt:"Un compañero pegó el modelo 1 (FINAID solo sobre HSRANK), no la matriz de correlaciones. ¿HSRANK es significativa a 0.05 en esa regresión? Reporte el intercepto y la pendiente y concluya para la oficina sin aceptar H0.",
+        stata:`. regress FINAID HSRANK\nNumber of obs = 50\nFINAID | Coef.   P>|t|\nHSRANK | 64.68    0.105\n_cons  | 6396.89\nR-squared = 0.0538\nRoot MSE = 5272.98\nProb > F = 0.105`,
+        expected:{ numbers:[6396.89, 64.68], tol:0.01 },
+        keywords:[["no"],["signific"]], forbidden:[["acepto h0"]],
+        correct:"Intercepto 6,396.89; pendiente 64.68; p = 0.105: HSRANK no es significativa. No se rechaza B1 = 0.",
+        explain:"R² = 0.0538; Root MSE = 5,272.98. Valor esperado con HSRANK medio 81.62 = 11,676.26.",
+        stataCmd:"regress FINAID HSRANK" })
+    ]};
+  }
+  function qsFinaidRegS() {
+    return { etiqueta: "Regresión simple de FINAID sobre HSRANK", questions: [
+      q({ id:"fi-rs-1", topic:"t8", type:"cmd", points:1, prompt:"La oficina quiere el modelo 1: ayuda financiera (FINAID, $) en función solo del ranking de secundaria (HSRANK). Escriba el comando de Stata.",
+        cmd:[["regress","reg"],["finaid"],["hsrank"]], stataCmd:"regress FINAID HSRANK", correct:"regress FINAID HSRANK", explain:"n = 50." }),
+      q({ id:"fi-rs-2", topic:"t8", type:"calc", points:1.5, prompt:"Reporte el intercepto, la pendiente de HSRANK y el p-valor de HSRANK (tres decimales).",
+        expected:{ numbers:[6396.89, 64.68, 0.105], tol:0.01 }, correct:"6,396.89; 64.68; p = 0.105.", explain:"FINAID = 6,396.89 + 64.68·HSRANK." }),
+      q({ id:"fi-rs-3", topic:"t8", type:"calc", points:1, prompt:"Del modelo 1 de ayuda financiera, reporte el R² y el Root MSE para que la oficina compare el ajuste y el error típico.",
+        expected:{ numbers:[0.0538, 5272.98], tol:0.01 }, correct:"0.0538 y 5,272.98.", explain:"Varianza residual = 27,804,321.59." }),
+      q({ id:"fi-rs-4", topic:"t8", type:"hypo", points:1, prompt:"Redacte H0 y H1 para la pendiente de HSRANK en el modelo 1 de FINAID. Use B1 y no acepte H0 en esta pregunta: solo las hipótesis.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B1 = 0. H1: B1 ≠ 0.", explain:"p = 0.105: no se rechaza." }),
+      q({ id:"fi-rs-5", topic:"t8", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para la oficina: ¿HSRANK es significativa a α = 0.05 en el modelo 1? Interprete la pendiente en dólares de FINAID, «en promedio», y no acepte H0.",
+        keywords:[["64.68","64.7"],["finaid","dolar"],["hsrank"],["0.105"],["no"]], forbidden:[["acepto h0"]],
+        correct:"Por cada unidad más de HSRANK, FINAID sube 64.68 dólares en promedio, pero p = 0.105 ≥ 0.05: no es significativa. No se rechaza B1 = 0.", explain:"R² solo 0.0538." }),
+      q({ id:"fi-rs-6", topic:"t8", type:"interp", points:1, prompt:"Calcule en Stata (o con la ecuación) el valor esperado de FINAID cuando HSRANK toma su promedio muestral 81.62. Luego interprete ese número en dólares para un estudiante «típico» de la muestra.",
+        keywords:[["11676","11,676","promedio","tipic","esperado"]], expected:{ numbers:[11676.26], tol:0.02 },
+        correct:"11,676.26 dólares de ayuda esperada en la media de HSRANK.", explain:"6,396.89 + 64.68×81.62." }),
+      q({ id:"fi-rs-7", topic:"t8", type:"interp", points:1.5, prompt:"Explique a la vicerrectoría qué significa un R² de este modelo 1: proporción de varianza de FINAID. ¿El ranking de secundaria «explica» la ayuda en sentido causal?",
+        keywords:[["0.0538","5.38","5%","varianza"],["finaid"],["causal"]],
+        correct:"HSRANK explica solo el 5.38% de la varianza de FINAID. No es causalidad.", explain:"Casi todo queda en el residual." }),
+      q({ id:"fi-rs-8", topic:"t9", type:"stata", points:1.5, prompt:"Se añadió PARENT y MALE (modelo 2). Lea R² y el p de MALE. ¿MALE es significativa a 0.05? Concluya para la oficina (dummy vs mujeres, dólares) sin aceptar H0.",
+        stata:`. regress FINAID HSRANK PARENT MALE\nNumber of obs = 50\nFINAID | Coef.    P>|t|\nHSRANK | 83.26     0.000\nPARENT | -0.3428   0.000\nMALE   | -1570.14  0.051\n_cons  | 9813.02\nR-squared = 0.7646\nRoot MSE = 2686.57\nProb > F = 0.0000`,
+        expected:{ numbers:[0.7646, 0.051], tol:0.001 },
+        keywords:[["male","hombre"],["mujer"],["1570"],["no"],["signific"]],
+        correct:"R² = 0.7646. MALE = −1,570.14 vs mujeres, ceteris paribus; p = 0.051: no significativa a 0.05.",
+        explain:"ΔR² = 0.7108. HSRANK y PARENT sí p < 0.001.", stataCmd:"regress FINAID HSRANK PARENT MALE" })
+    ]};
+  }
+  function qsFinaidRegM() {
+    return { etiqueta: "Regresión múltiple de FINAID (modelo 2 vs modelo 1)", questions: [
+      q({ id:"fi-rm-1", topic:"t9", type:"cmd", points:1, prompt:"La oficina pide el modelo 2: FINAID en función de HSRANK, PARENT y MALE. Escriba el comando.",
+        cmd:[["regress","reg"],["finaid"],["parent"]], stataCmd:"regress FINAID HSRANK PARENT MALE", correct:"regress FINAID HSRANK PARENT MALE", explain:"n = 50." }),
+      q({ id:"fi-rm-2", topic:"t9", type:"calc", points:1, prompt:"La oficina quiere saber cuánto gana el modelo 2 frente al 1. Calcule ΔR² = R²(modelo 2) − R²(modelo 1) con cuatro decimales.",
+        expected:{ numbers:[0.7108], tol:0.00005 }, correct:"0.7108", explain:"0.7646 − 0.0538. Use cuatro decimales, como pide el curso." }),
+      q({ id:"fi-rm-3", topic:"t9", type:"calc", points:1.5, prompt:"Con el modelo 2, prediga FINAID (dólares, dos decimales) para un hombre con HSRANK 21 y PARENT 8,363. Escriba también, en otra línea, la predicción para una mujer con HSRANK 79 y PARENT 3,647.",
+        expected:{ numbers:[7124.91, 15140.64], tol:0.5 }, correct:"Hombre: 7,124.91; mujer: 15,140.64.",
+        explain:"9,813.02 + 83.26·HSRANK − 0.3428·PARENT − 1,570.14·MALE." }),
+      q({ id:"fi-rm-4", topic:"t9", type:"hypo", points:1, prompt:"Redacte H0 y H1 para el coeficiente de PARENT en el modelo 2 de FINAID (dólares de ayuda por dólar de los padres).",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_PARENT = 0. H1: ≠ 0.", explain:"Se rechaza (p < 0.001)." }),
+      q({ id:"fi-rm-5", topic:"t9", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de HSRANK en el modelo 2: dólares de FINAID, «manteniendo PARENT y MALE constantes», y significancia a 0.05.",
+        keywords:[["83.26","83"],["hsrank"],["finaid","dolar"],["manteniendo","constante"]],
+        correct:"Por cada unidad más de HSRANK, FINAID sube 83.26 dólares en promedio, manteniendo PARENT y MALE fijos. p < 0.001: significativa.", explain:"En el modelo 1 HSRANK no lo era." }),
+      q({ id:"fi-rm-6", topic:"t9", type:"interp", points:1.5, prompt:"Interprete MALE para la oficina de equidad: dólares, referencia mujer, ceteris paribus, y dígase si es significativa a α = 0.05 (p del modelo 2). No acepte H0.",
+        keywords:[["hombre","male"],["mujer"],["1570"],["no"],["signific"]], forbidden:[["acepto h0"]],
+        correct:"Comparado con mujeres, los hombres tienen 1,570.14 dólares menos de FINAID, ceteris paribus. p = 0.051 ≥ 0.05: no significativa. No se rechaza B_MALE = 0.", explain:"Root MSE = 2,686.57." }),
+      q({ id:"fi-rm-7", topic:"t9", type:"interp", points:1, prompt:"Interprete el coeficiente de PARENT (dólares de FINAID por dólar de capacidad de los padres), ceteris paribus, para un folleto a las familias.",
+        keywords:[["parent"],["0.3428","0.34"],["finaid","dolar"],["disminu","menos","baja"],["manteniendo","constante"]],
+        correct:"Por cada dólar adicional de PARENT, FINAID baja 0.3428 dólares en promedio, manteniendo HSRANK y MALE fijos.", explain:"p < 0.001." }),
+      q({ id:"fi-rm-8", topic:"t8", type:"stata", points:1.5, prompt:"Compare con el modelo 1 (solo HSRANK). Esta salida es del modelo 1: reporte Root MSE y p de HSRANK y dígale a la oficina si conviene quedarse con el simple.",
+        stata:`. regress FINAID HSRANK\nNumber of obs = 50\nHSRANK | 64.68  P>|t| = 0.105\n_cons | 6396.89\nR-squared = 0.0538\nRoot MSE = 5272.98\nProb > F = 0.105`,
+        expected:{ numbers:[5272.98, 0.105], tol:0.01 },
+        keywords:[["no"],["signific"]],
+        correct:"Root MSE = 5,272.98; p = 0.105. El simple no es significativo y explica poco; el modelo 2 es preferible (R² 0.7646, Root MSE 2,686.57).",
+        explain:"Valor esperado en la media de HSRANK = 11,676.26.", stataCmd:"regress FINAID HSRANK" })
+    ]};
+  }
+  function qsFinaidClean() {
+    return { etiqueta: "Etiquetas de MALE y modelo 2", questions: [
+      q({ id:"fi-cl-1", topic:"t10", type:"cmd", points:1.5, prompt:"MALE ya es 0/1 (1 = hombre). Escriba los comandos para etiquetar 0 = mujer y 1 = hombre (label define y label values) y para crear una dummy mujer = 1 si MALE == 0, respetando missing.",
+        cmd:[["label"],["gen","generate"]], stataCmd:'label define sexolbl 0 "mujer" 1 "hombre"  /  gen mujer = (MALE==0) if !missing(MALE)',
+        correct:"label define sexolbl 0 \"mujer\" 1 \"hombre\"  y  label values MALE sexolbl. gen mujer = (MALE==0) if !missing(MALE).", explain:"Guardar el .do." }),
+      q({ id:"fi-cl-2", topic:"t10", type:"interp", points:1.5, prompt:"Cuando el examen pide «guardar», ¿qué archivo entrega a la profesora y por qué no basta con el .dta de finaid?",
+        keywords:[["do",".do"],["dta"]], correct:"El do-file (.do), no la base.", explain:"Reproduce el análisis." }),
+      q({ id:"fi-cl-3", topic:"t9", type:"hypo", points:1, prompt:"En el modelo 2 se prueba si el sexo desplaza FINAID. Redacte H0 y H1 para B_MALE.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_MALE = 0.", explain:"p = 0.051: no se rechaza a 0.05." }),
+      q({ id:"fi-cl-4", topic:"t9", type:"calc", points:1.5, prompt:"Del modelo 2, reporte el coeficiente de MALE (signo, dos decimales) y su p (tres decimales).",
+        expected:{ numbers:[-1570.14, 0.051], tol:0.01 }, correct:"−1,570.14; p = 0.051.", explain:"No significativa a 0.05." }),
+      q({ id:"fi-cl-5", topic:"t9", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de esa dummy para la oficina de equidad: referencia, dólares, ceteris paribus, significancia a 0.05. No acepte H0.",
+        keywords:[["hombre","male"],["mujer"],["1570"],["no"],["signific"]], forbidden:[["acepto h0"]],
+        correct:"Vs mujeres, los hombres tienen 1,570.14 dólares menos de FINAID, ceteris paribus. p = 0.051: no significativa.", explain:"HSRANK y PARENT sí lo son." }),
+      q({ id:"fi-cl-6", topic:"t10", type:"interp", points:1, prompt:"¿Por qué i.MALE en regress es equivalente a meter la dummy que ya está 0/1, y cómo cambiaría la referencia con ib#?",
+        keywords:[["i.","factor"],["referencia"]], correct:"i.MALE crea factores; ib0.MALE o ib1.MALE cambia la referencia. Como MALE ya es 0/1, meterla directo usa 0 como referencia.", explain:"i.var reemplaza xi:." }),
+      q({ id:"fi-cl-7", topic:"t9", type:"calc", points:1, prompt:"Del modelo 2, reporte el intercepto (dos decimales) y el n de estudiantes de finaid_v13.",
+        expected:{ numbers:[9813.02, 50], tol:0.01 }, correct:"9,813.02; n = 50.", explain:"regress FINAID HSRANK PARENT MALE." }),
+      q({ id:"fi-cl-8", topic:"t12", type:"stata", points:1.5, prompt:"Antes de etiquetar, se vio esta matriz. ¿Qué par es significativo a 0.05? Reporte r en formato VAR1 y VAR2 r=0.xxxx.",
+        stata:`. pwcorr FINAID PARENT HSRANK, sig star(.05)\nFINAID-PARENT  -0.8043*  p=0.000\nFINAID-HSRANK   0.2320   p=0.105\nHSRANK-PARENT   0.0975   p=0.501`,
+        expected:{ numbers:[-0.8043], tol:0.0001 }, keywords:[["parent"],["signific"]],
+        correct:"Solo FINAID y PARENT r=-0.8043 (estrella).", explain:"Los otros p > 0.05.", stataCmd:"pwcorr FINAID PARENT HSRANK, sig star(.05)" })
+    ]};
+  }
+  function qsFinaidGraph() {
+    return { etiqueta: "Gráfico de FINAID y modelo 1", questions: [
+      q({ id:"fi-g-1", topic:"t11", type:"cmd", points:1.5, prompt:"La oficina quiere un histograma de FINAID (dólares) en porcentajes con curva normal, listo para el consejo universitario. Escriba el comando y nombre los cuatro elementos de presentación obligatorios.",
+        cmd:[["histogram"],["finaid"]], keywords:[["titulo"],["subtitulo"],["leyenda"],["fuente","nota"]],
+        stataCmd:"histogram FINAID, percent normal",
+        correct:"histogram FINAID, percent normal más título, subtítulo, leyenda y nota con fuente.", explain:"percent, no frecuencias crudas." }),
+      q({ id:"fi-g-2", topic:"t11", type:"calc", points:1, prompt:"Para anotar el gráfico, use el promedio muestral de HSRANK (dos decimales) que el banco da para el estudiante «típico». El comando graph bar (percent), over(MALE) queda para el do-file.",
+        expected:{ numbers:[81.62], tol:0.01 }, correct:"81.62", explain:"Valor esperado de FINAID en esa media = 11,676.26." }),
+      q({ id:"fi-g-3", topic:"t11", type:"calc", points:1, prompt:"¿Cuál es la proporción media de MALE (hombres) en la muestra de 50 estudiantes? Dos decimales.",
+        expected:{ numbers:[0.46], tol:0.01 }, correct:"0.46", explain:"Se usa en la predicción promedio del modelo 2." }),
+      q({ id:"fi-g-4", topic:"t8", type:"hypo", points:1, prompt:"Si en el gráfico alguien afirma que el ranking «no mueve» la ayuda, redacte H0 y H1 de la pendiente de HSRANK en el modelo 1.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B1 = 0.", explain:"p = 0.105." }),
+      q({ id:"fi-g-5", topic:"t8", type:"interp", points:1.5, prompt:"Junto al histograma se presentará el modelo 1. Redacte para el consejo si HSRANK es significativa a 0.05 y qué porcentaje de la varianza de FINAID explica. Sin aceptar H0.",
+        keywords:[["0.105"],["0.0538","5.38","5%"],["no"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.105: no significativa. R² = 0.0538 (5.38% de la varianza). No se rechaza B1 = 0.", explain:"Root MSE = 5,272.98." }),
+      q({ id:"fi-g-6", topic:"t11", type:"interp", points:1.5, prompt:"Si el histograma de FINAID muestra cola larga a la derecha, ¿cómo se llama esa asimetría y qué le dice a la oficina sobre estudiantes con mucha ayuda?",
+        keywords:[["positiva","derecha"]], correct:"Asimetría positiva: hay pocos estudiantes con ayudas muy altas.", explain:"No invente el valor de asimetría: el banco no lo da para FINAID." }),
+      q({ id:"fi-g-7", topic:"t11", type:"interp", points:1, prompt:"Explique a la oficina por qué tab FINAID sería una mala idea en este informe (piense si FINAID es continua).",
+        keywords:[["continu","much","dolar"]], correct:"FINAID es cuantitativa continua; tab crearía demasiadas filas. Use summarize o histogram.", explain:"tab MALE sí tiene sentido." }),
+      q({ id:"fi-g-8", topic:"t8", type:"stata", points:1.5, prompt:"Un compañero pegó el modelo 1. Lea intercepto, pendiente de HSRANK y el p, y anótelos con punto decimal.",
+        stata:`. regress FINAID HSRANK\nNumber of obs = 50\nHSRANK | 64.68  p=0.105\n_cons | 6396.89\nR-squared = 0.0538\nRoot MSE = 5272.98`,
+        expected:{ numbers:[6396.89, 64.68, 0.105], tol:0.01 },
+        correct:"6,396.89; 64.68; p = 0.105.", explain:"Predicción en HSRANK 81.62 = 11,676.26.", stataCmd:"regress FINAID HSRANK" })
+    ]};
+  }
+  function qsFinaidOut() {
+    return { etiqueta: "Lectura del modelo 2 de FINAID", questions: [
+      q({ id:"fi-o-1", topic:"t9", type:"stata", points:1.5, prompt:"La vicerrectoría recibió esta salida del modelo 2. Interprete PARENT (dólares de ayuda por dólar de los padres), ceteris paribus.",
+        stata:`. regress FINAID HSRANK PARENT MALE\n(se omite el resto: estime el modelo 2 completo en Stata)\n PARENT | -0.3428   0.000`,
+        expected:{ numbers:[-0.3428], tol:0.0002 },
+        keywords:[["parent"],["finaid","dolar"],["manteniendo","constante"]],
+        correct:"Por cada dólar más de PARENT, FINAID baja 0.3428 dólares en promedio, manteniendo HSRANK y MALE fijos. p < 0.001.",
+        explain:"Significativa.", stataCmd:"regress FINAID HSRANK PARENT MALE" }),
+      q({ id:"fi-o-2", topic:"t9", type:"interp", points:1.5, prompt:"Con la misma salida, redacte la conclusión gerencial de MALE para equidad: referencia, dólares, p y α = 0.05. No acepte H0.",
+        keywords:[["hombre","male"],["mujer"],["1570"],["0.051"],["no"]], forbidden:[["acepto h0"]],
+        correct:"Vs mujeres, −1,570.14 dólares, ceteris paribus. p = 0.051: no significativa. No se rechaza B_MALE = 0.", explain:"HSRANK y PARENT sí." }),
+      q({ id:"fi-o-3", topic:"t9", type:"calc", points:1, prompt:"Estime el modelo 2 completo en Stata (la salida de arriba está recortada) y reporte R² y Root MSE.",
+        expected:{ numbers:[0.7646, 2686.57], tol:0.01 }, correct:"0.7646 y 2,686.57.", explain:"MS = 7,217,682.80. ΔR² vs modelo 1 = 0.7108." }),
+      q({ id:"fi-o-4", topic:"t9", type:"hypo", points:1, prompt:"Redacte H0 y H1 para el coeficiente de HSRANK en el modelo 2 de FINAID. Use B_HSRANK.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_HSRANK = 0.", explain:"Se rechaza (p < 0.001), a diferencia del modelo 1." }),
+      q({ id:"fi-o-5", topic:"t9", type:"interp", points:1, prompt:"En la salida completa, Prob > F = 0.0000. ¿El modelo 2 sirve como conjunto para explicar FINAID? Responda para vicerrectoría.",
+        keywords:[["global","modelo","f"],["signific"]], correct:"Sí: el modelo es globalmente significativo.", explain:"Al menos un coeficiente distinto de 0." }),
+      q({ id:"fi-o-6", topic:"t9", type:"calc", points:1.5, prompt:"Con la ecuación del modelo 2 (no pida otro número de la tabla), calcule la ayuda predicha para el hombre HSRANK 21 y PARENT 8,363.",
+        expected:{ numbers:[7124.91], tol:0.5 }, correct:"7,124.91 dólares.", explain:"La mujer 79 / 3,647 da 15,140.64, no se pide aquí." }),
+      q({ id:"fi-o-7", topic:"t8", type:"cmd", points:1, prompt:"Para comparar con el modelo 2, escriba el comando del modelo 1 (FINAID solo sobre HSRANK).",
+        cmd:[["regress"],["hsrank"]], stataCmd:"regress FINAID HSRANK", correct:"regress FINAID HSRANK", explain:"R² = 0.0538; p = 0.105." }),
+      q({ id:"fi-o-8", topic:"t12", type:"interp", points:1.5, prompt:"pwcorr no está en la tabla de arriba. Obtenga r(FINAID, PARENT) y redacte para vicerrectoría el formato VAR1 y VAR2 r=0.xxxx, significancia y la advertencia de causalidad.",
+        keywords:[["finaid"],["parent"],["-0.8043","-0.80"],["causal"]],
+        correct:"FINAID y PARENT r=-0.8043, significativa; no implica causalidad.", explain:"p < 0.001." })
+    ]};
+  }
+
+
+  function qsCampusIC() {
+    return { etiqueta: "Intervalos de confianza de las diferencias de puntaje (hombres − mujeres)", questions: [
+      q({ id:"cp-ic-1", topic:"t5", type:"cmd", points:1, prompt:"La dirección académica quiere el IC 95% de la diferencia de medias de Math entre hombres y mujeres, con varianzas distintas. Female es texto: primero cree una dummy o use encode, y luego escriba el ttest de Welch de Math.",
+        cmd:[["ttest"],["math"],["unequal"]], stataCmd:"ttest Math, by(hombre) unequal",
+        correct:"encode Female, gen(sexo)  o  gen hombre=(Female==\"Male\") if !missing(Female)  y  ttest Math, by(hombre) unequal",
+        explain:"diff = grupo 0 − grupo 1. Si hombre=1, Stata puede dar Mujer − Hombre." }),
+      q({ id:"cp-ic-2", topic:"t5", type:"hypo", points:1, prompt:"Redacte H0 y H1 a dos colas para las medias poblacionales de Math de hombres y mujeres. Use μ.",
+        hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0. H1: ≠ 0.", explain:"Nunca x̄." }),
+      q({ id:"cp-ic-3", topic:"t3", type:"calc", points:1.5, prompt:"Reporte el IC 95% de la diferencia Hombres − Mujeres en Math, formato exacto [LI; LS] con dos decimales. Si su Stata restó al revés, invierta los límites y justifique.",
+        expected:{ numbers:[0.64, 3.81], tol:0.01, altNumbers:[-3.81, -0.64] }, correct:"[0.64; 3.81]",
+        explain:"p = 0.006. No se pide aquí la diferencia puntual 2.22 para no duplicar." }),
+      q({ id:"cp-ic-4", topic:"t3", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para la dirección: use la plantilla «Estoy un 95% confiado de que, en la población, la diferencia está entre LI y LS», unidades en puntos de Math, y dígase si el intervalo contiene el 0 (¿hay brecha significativa?).",
+        keywords:[["95"],["confiado","confianza"],["poblacion"],["math","puntos"],["0","cero"]],
+        correct:"Estoy un 95% confiado de que, en la población, la diferencia de Math (H − M) está entre 0.64 y 3.81 puntos. No contiene 0: hay brecha a favor de los hombres.",
+        explain:"p = 0.006." }),
+      q({ id:"cp-ic-5", topic:"t3", type:"calc", points:1, prompt:"Reporte el IC 95% de la diferencia Hombres − Mujeres en Writing, formato [LI; LS].",
+        expected:{ numbers:[-5.58, -3.61], tol:0.01, altNumbers:[3.61, 5.58] }, correct:"[−5.58; −3.61]",
+        explain:"No contiene 0. t ≈ −9.15; p < 0.001. Mujeres mayores." }),
+      q({ id:"cp-ic-6", topic:"t3", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial sobre Writing para un taller de redacción: ¿el IC contiene 0? ¿Quién tiene mayor promedio poblacional plausible? Plantilla de 95% de confianza, puntos.",
+        keywords:[["95"],["poblacion"],["writing","escritura"],["mujer"],["cero","0"]],
+        correct:"Estoy un 95% confiado de que la diferencia H − M de Writing está entre −5.58 y −3.61 puntos. No contiene 0: las mujeres tienen mayor Writing.",
+        explain:"Diferencia puntual −4.60." }),
+      q({ id:"cp-ic-7", topic:"t3", type:"interp", points:1, prompt:"English tiene IC 95% de la diferencia que sí cubre valores negativos y positivos. Sin copiar números de Math ni Writing: ¿qué concluye a α = 0.05 para English? No acepte H0.",
+        keywords:[["english"],["cero","0"],["contiene","incluye"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]],
+        correct:"El IC de English [−1.40; 1.35] contiene 0; p = 0.974. No se rechaza H0: no hay evidencia de brecha en English.",
+        explain:"Medias 82.73 vs 82.75." }),
+      q({ id:"cp-ic-8", topic:"t5", type:"stata", points:1.5, prompt:"Un analista pegó el ttest de Reading (no de Math). ¿El IC contiene 0? Reporte p (tres decimales) y la decisión a 0.05.",
+        stata:`. ttest Reading, by(sexo) unequal\nDiff (Hombre − Mujer) = -0.31\n[95% Conf. Interval] = [-1.79; 1.17]\nPr(|T| > |t|) = 0.680`,
+        expected:{ numbers:[0.680], tol:0.001 },
+        keywords:[["contiene","incluye"],["cero","0"],["no se rechaza","no rechaza"]],
+        correct:"Sí contiene 0; p = 0.680 > 0.05: no se rechaza H0.",
+        explain:"Reading NO significativa. Medias H 81.83 / M 82.14.", stataCmd:"ttest Reading, by(sexo) unequal" })
+    ]};
+  }
+  function qsCampusTtest() {
+    return { etiqueta: "Pruebas t de puntajes por sexo", questions: [
+      q({ id:"cp-t-1", topic:"t10", type:"cmd", points:1, prompt:"Female está en texto (Female/Male) con 9 faltantes. Escriba los comandos para crear una dummy hombre (1 = Male) respetando missing, o encode, y el ttest de Welch de Math.",
+        cmd:[["ttest"],["math"]], stataCmd:'gen hombre = (Female=="Male") if !missing(Female)  /  ttest Math, by(hombre) unequal',
+        correct:"gen hombre = (Female==\"Male\") if !missing(Female)  y  ttest Math, by(hombre) unequal",
+        explain:"encode Female, gen(sexo) también sirve." }),
+      q({ id:"cp-t-2", topic:"t5", type:"hypo", points:1, prompt:"Redacte H0 y H1 a dos colas para las medias poblacionales de Math de hombres y mujeres. Use μ, nunca x̄.",
+        hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0.", explain:"«Es diferente» = dos colas." }),
+      q({ id:"cp-t-3", topic:"t5", type:"calc", points:1.5, prompt:"Reporte la diferencia Hombres − Mujeres en Math (dos decimales, con signo) y el p-valor (tres decimales). Si Stata dio el signo contrario, invierta y justifique.",
+        expected:{ numbers:[2.22, 0.006], tol:0.01, altNumbers:[-2.22] }, correct:"+2.22 puntos; p = 0.006.",
+        explain:"IC [0.64; 3.81] no se pide en este examen de pruebas t para no duplicar el de IC." }),
+      q({ id:"cp-t-4", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para la dirección de ciencias: α = 0.05, p comparado con α, quién tiene mayor Math y en qué unidades. No acepte H0.",
+        keywords:[["rechaza"],["0.05"],["math"],["hombre"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.006 ≤ 0.05: se rechaza H0. Los hombres tienen en promedio 2.22 puntos más de Math.",
+        explain:"Significativa." }),
+      q({ id:"cp-t-5", topic:"t5", type:"calc", points:1, prompt:"Para Writing, reporte la diferencia Hombres − Mujeres y el t (dos decimales, con signo).",
+        expected:{ numbers:[-4.60, -9.15], tol:0.01, altNumbers:[4.60, 9.15] }, correct:"−4.60; t ≈ −9.15.",
+        explain:"p < 0.001. Medias 77.14 vs 81.73." }),
+      q({ id:"cp-t-6", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para el taller de escritura: ¿hay brecha en Writing a α = 0.05? ¿A favor de quién?",
+        keywords:[["writing","escritura"],["mujer"],["rechaza"]], forbidden:[["acepto h0"]],
+        correct:"Se rechaza H0 (p < 0.001). Las mujeres tienen mayor Writing (los hombres −4.60 puntos).",
+        explain:"IC [−5.58; −3.61] no contiene 0." }),
+      q({ id:"cp-t-7", topic:"t5", type:"interp", points:1, prompt:"English no es Math ni Writing. Con el p-valor de English, concluya a 0.05 para la dirección de idiomas. No acepte H0.",
+        keywords:[["english"],["0.97","0.974"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.974 > 0.05: no se rechaza H0. No hay evidencia de brecha en English.",
+        explain:"Medias 82.73 y 82.75. IC [−1.40; 1.35] contiene 0." }),
+      q({ id:"cp-t-8", topic:"t5", type:"stata", points:1.5, prompt:"Lea esta salida de Reading. ¿Se rechaza H0 a 0.05? Reporte p y si el IC contiene 0.",
+        stata:`. ttest Reading, by(hombre) unequal\nDiff = -0.31\n[95% Conf. Interval] [-1.79; 1.17]\nPr(|T| > |t|) = 0.680`,
+        expected:{ numbers:[0.680], tol:0.001 },
+        keywords:[["no se rechaza","no rechaza"],["cero","0"]],
+        correct:"p = 0.680: no se rechaza H0. El IC contiene 0.",
+        explain:"Reading NO significativa.", stataCmd:"ttest Reading, by(hombre) unequal" })
+    ]};
+  }
+  function qsCampusClean() {
+    return { etiqueta: "Codificación de Female y brecha de Math", questions: [
+      q({ id:"cp-cl-1", topic:"t10", type:"cmd", points:1.5, prompt:"La dirección tiene Female en texto y 9 faltantes. Escriba un do-file mínimo: dummy hombre (1 si Male) con if !missing, etiquetas, y el ttest de Welch de Math.",
+        cmd:[["gen","generate","encode"],["label"]], stataCmd:'gen hombre = (Female=="Male") if !missing(Female)',
+        correct:"gen hombre = (Female==\"Male\") if !missing(Female); label define ... ; ttest Math, by(hombre) unequal",
+        explain:"encode Female, gen(sexo) es alternativa." }),
+      q({ id:"cp-cl-2", topic:"t10", type:"interp", points:1, prompt:"¿Qué pasa si crea la dummy sin if !missing(Female)? Explíquelo a quien limpia la base.",
+        keywords:[["missing","faltant"],["0","cero"]], correct:"Los 9 missing se volverían 0 (como si fueran mujeres) y sesgarían el ttest.", explain:"9 faltantes según el banco." }),
+      q({ id:"cp-cl-3", topic:"t10", type:"calc", points:1, prompt:"Antes de crear la dummy, ¿cuántos faltantes de Female reporta el banco? Responda el entero y no los impute.",
+        expected:{ numbers:[9], tol:0 }, correct:"9", explain:"Hay que respetarlos." }),
+      q({ id:"cp-cl-4", topic:"t5", type:"hypo", points:1, prompt:"Redacte H0 y H1 a dos colas para Math por sexo, que se probará tras crear la dummy. Use μ.",
+        hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0.", explain:"μ." }),
+      q({ id:"cp-cl-5", topic:"t5", type:"calc", points:1.5, prompt:"Tras crear la dummy, reporte medias de Math de hombres y de mujeres (dos decimales) en ese orden.",
+        expected:{ numbers:[66.56, 64.33], tol:0.01 }, correct:"66.56 y 64.33 puntos.",
+        explain:"Diferencia +2.22; p = 0.006. Aquí se piden las medias, no el p, para no duplicar el examen de ttest." }),
+      q({ id:"cp-cl-6", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de Math para la facultad de ciencias, usando esas medias y el hecho de que la diferencia es significativa a 0.05. Unidades: puntos.",
+        keywords:[["math"],["hombre"],["mujer"],["puntos"]], forbidden:[["acepto h0"]],
+        correct:"Los hombres tienen 66.56 vs 64.33 puntos; la brecha es significativa (p = 0.006). Se rechaza H0.",
+        explain:"IC [0.64; 3.81] no contiene 0." }),
+      q({ id:"cp-cl-7", topic:"t10", type:"interp", points:1, prompt:"Si encode pone Female=0 y Male=1, Stata resta grupo0 − grupo1. ¿El signo de Math se invierte respecto a Hombre − Mujer? ¿Se penaliza si lo explica?",
+        keywords:[["signo","invert","grupo"]], correct:"Sí, quedaría Mujer − Hombre = −2.22. No es error si se justifica.",
+        explain:"Regla del curso." }),
+      q({ id:"cp-cl-8", topic:"t5", type:"stata", points:1.5, prompt:"Un compañero ya corrió Writing (no Math). Lea t y p de esa salida y dígale a la dirección quién tiene mayor Writing.",
+        stata:`. ttest Writing, by(hombre) unequal\nDiff (Hombre − Mujer) = -4.60\nt = -9.15\nPr(|T| > |t|) = 0.000`,
+        expected:{ numbers:[-4.60, -9.15], tol:0.01 },
+        keywords:[["mujer"]],
+        correct:"t ≈ −9.15; p < 0.001. Las mujeres tienen mayor Writing (−4.60 puntos para los hombres).",
+        explain:"IC [−5.58; −3.61].", stataCmd:"ttest Writing, by(hombre) unequal" })
+    ]};
+  }
+  function qsCampusOut() {
+    return { etiqueta: "Lectura del ttest de Math y otras pruebas", questions: [
+      q({ id:"cp-o-1", topic:"t5", type:"stata", points:1.5, prompt:"La dirección recibió esta salida de Math. Interprete el IC: ¿contiene 0? ¿Quién tiene ventaja y por cuántos puntos (la diferencia puntual)?",
+        stata:`. ttest Math, by(hombre) unequal\nDiff (Hombre − Mujer) = 2.22\n[95% Conf. Interval] = [0.64; 3.81]\nPr(|T| > |t|) = 0.006`,
+        expected:{ numbers:[2.22, 0.006], tol:0.01 },
+        keywords:[["cero","0"],["hombre"]],
+        correct:"El IC [0.64; 3.81] no contiene 0. Hombres +2.22 puntos; p = 0.006: se rechaza H0.",
+        explain:"Medias 66.56 vs 64.33.", stataCmd:"ttest Math, by(hombre) unequal" }),
+      q({ id:"cp-o-2", topic:"t3", type:"interp", points:1.5, prompt:"Con esa misma salida, redacte la plantilla de 95% de confianza en la población para la diferencia de Math (puntos) dirigida a la junta académica.",
+        keywords:[["95"],["poblacion"],["math","puntos"],["0.64"],["3.81"]],
+        correct:"Estoy un 95% confiado de que, en la población, la diferencia de Math está entre 0.64 y 3.81 puntos.",
+        explain:"No contiene 0." }),
+      q({ id:"cp-o-3", topic:"t5", type:"hypo", points:1, prompt:"Redacte H0 y H1 que corresponden a la salida de Math de la pregunta anterior. Use μ de hombres y mujeres.",
+        hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0.", explain:"μ." }),
+      q({ id:"cp-o-4", topic:"t5", type:"cmd", points:1, prompt:"Escriba el comando de Stata (Welch) que produjo la salida de Math mostrada arriba, con by y unequal.",
+        cmd:[["ttest"],["math"],["unequal"]], stataCmd:"ttest Math, by(hombre) unequal", correct:"ttest Math, by(hombre) unequal", explain:"Tras crear la dummy." }),
+      q({ id:"cp-o-5", topic:"t5", type:"calc", points:1, prompt:"Writing no está en la tabla. Obtenga en Stata la diferencia H − M de Writing (dos decimales, signo).",
+        expected:{ numbers:[-4.60], tol:0.01, altNumbers:[4.60] }, correct:"−4.60 puntos.", explain:"t ≈ −9.15; p < 0.001." }),
+      q({ id:"cp-o-6", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de Writing para el taller de redacción (α = 0.05, quién aventaja).",
+        keywords:[["writing","escritura"],["mujer"],["rechaza"]], forbidden:[["acepto h0"]],
+        correct:"Se rechaza H0. Las mujeres tienen mayor Writing.", explain:"IC [−5.58; −3.61]." }),
+      q({ id:"cp-o-7", topic:"t5", type:"interp", points:1, prompt:"English no aparece en la tabla de Math. Con el p-valor de English, concluya a α = 0.05 para idiomas. No acepte H0.",
+        keywords:[["english"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.974: no se rechaza H0. Sin evidencia de brecha en English.", explain:"IC [−1.40; 1.35] contiene 0." }),
+      q({ id:"cp-o-8", topic:"t5", type:"calc", points:1.5, prompt:"Reporte las medias de Math de hombres y mujeres (dos decimales). No están escritas en la salida de arriba: calcúlelas con summarize o by.",
+        expected:{ numbers:[66.56, 64.33], tol:0.01 }, correct:"66.56 y 64.33.", explain:"n H ≈ 188–198; n M ≈ 213–219." })
+    ]};
+  }
+
+
+  function qsBase5IC() {
+    return { etiqueta: "Intervalos de confianza (StudyTime y residencia) y una prueba Z de Math", questions: [
+      q({ id:"b5-ic-1", topic:"t3", type:"cmd", points:1, prompt:"Admisiones quiere el IC 95% de la media de horas de estudio (StudyTime). Escriba el comando de Stata (ci means, nivel 95).",
+        cmd:[["ci"],["studytime"]], stataCmd:"ci means StudyTime, level(95)", correct:"ci means StudyTime, level(95)", explain:"n de análisis = 281, no 307." }),
+      q({ id:"b5-ic-2", topic:"t3", type:"calc", points:1.5, prompt:"Reporte ese IC 95% en el formato exacto [LI; LS] con dos decimales, en horas. Use el n de StudyTime del banco, no el n de la base completa.",
+        expected:{ numbers:[6.81, 7.82], tol:0.01 }, correct:"[6.81; 7.82] horas", explain:"Media 7.31; sd 4.30; n = 281." }),
+      q({ id:"b5-ic-3", topic:"t3", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para la junta de admisiones con la plantilla «Estoy un 95% confiado de que, en la población, el promedio está entre LI y LS», unidades en horas. Diga si el intervalo contiene 7 horas de estudio.",
+        keywords:[["95"],["confiado","confianza"],["poblacion"],["horas","studytime"],["7"]],
+        correct:"Estoy un 95% confiado de que, en la población, el promedio de StudyTime está entre 6.81 y 7.82 horas. Sí contiene 7.",
+        explain:"A α = 0.05 no se rechaza μ = 7." }),
+      q({ id:"b5-ic-4", topic:"t3", type:"calc", points:1, prompt:"Cree una dummy 0/1 de vivir en campus y reporte el porcentaje On-campus (dos decimales y %) junto con su IC 95% en formato [LI%; LS%].",
+        expected:{ numbers:[39.74, 34.27, 45.21], tol:0.01 }, correct:"39.74%  [34.27%; 45.21%]", explain:"122 de 307. ci proportions o prtest." }),
+      q({ id:"b5-ic-5", topic:"t3", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial sobre el porcentaje On-campus: plantilla de 95% en la población. ¿El intervalo contiene 50%? ¿Qué implica para H0: p = 0.50? No acepte H0.",
+        keywords:[["95"],["poblacion"],["campus","porcentaje"],["50","0.5"]], forbidden:[["acepto h0"]],
+        correct:"Estoy un 95% confiado de que el porcentaje On-campus está entre 34.27% y 45.21%. No contiene 50%: se rechaza H0: p = 0.50.",
+        explain:"prtest oncamp == 0.5." }),
+      q({ id:"b5-ic-6", topic:"t4", type:"hypo", points:1, prompt:"Redacte H0 y H1 a dos colas: la proporción poblacional que vive en campus es 0.50. Use p, no p̂.",
+        hypo:{ param:"p", h0eq:true, context:["0.5","0.50","50"] }, correct:"H0: p = 0.50. H1: p ≠ 0.50.", explain:"H0 lleva =." }),
+      q({ id:"b5-ic-7", topic:"t3", type:"interp", points:1, prompt:"Si la junta pide subir la confianza de 95% a 99% para StudyTime, ¿el intervalo se ensancha o se estrecha? No invente los límites del 99% (no están en el banco).",
+        keywords:[["ensanch","mas ancho","ampli"]], correct:"Se ensancha.", explain:"Mayor confianza, intervalo más ancho." }),
+      q({ id:"b5-ic-8", topic:"t4", type:"stata", points:1.5, prompt:"Otro analista no miró StudyTime sino Math contra 75. Lea z, n y la media, y decida a α = 0.05 sin aceptar H0.",
+        stata:`. ztest Math == 75\nNumber of obs = 296\nMean = 65.55\nz = -19.92\nP>|z| = 0.0000`,
+        expected:{ numbers:[-19.92, 296], tol:0.01 },
+        keywords:[["rechaza"],["75"]], forbidden:[["acepto h0"]],
+        correct:"z = −19.92; n = 296; media 65.55. p ≈ 0: se rechaza H0: μ = 75.",
+        explain:"sd = 8.16. Estos números no se usan en las preguntas de IC de StudyTime.", stataCmd:"ztest Math == 75" })
+    ]};
+  }
+  function qsBase5Ttest() {
+    return { etiqueta: "Math por sexo y prueba contra 75", questions: [
+      q({ id:"b5-t-1", topic:"t5", type:"cmd", points:1, prompt:"Admisiones pide comparar Math entre sexos. Escriba el ttest de Stata (si Sex es texto, indique encode primero). Puede usar unequal.",
+        cmd:[["ttest"],["math"]], stataCmd:"ttest Math, by(Sex) unequal", correct:"ttest Math, by(Sex)  o  unequal tras encode", explain:"El banco no publica el p de este ttest: no lo invente." }),
+      q({ id:"b5-t-2", topic:"t5", type:"hypo", points:1, prompt:"Redacte H0 y H1 a dos colas para las medias poblacionales de Math de hombres y mujeres (μ).",
+        hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μH − μM = 0.", explain:"μ, no x̄." }),
+      q({ id:"b5-t-3", topic:"t5", type:"calc", points:1.5, prompt:"Reporte las medias de Math de hombres y de mujeres (dos decimales) y sus n, en ese orden. No reporte un p-valor: el banco no lo da.",
+        expected:{ numbers:[66.65, 64.54, 141, 155], tol:0.01 }, correct:"66.65 (n = 141) y 64.54 (n = 155).", explain:"Diferencia muestral 2.11 puntos. n de Math total = 296." }),
+      q({ id:"b5-t-4", topic:"t5", type:"interp", points:1.5, prompt:"Redacte para la junta una descripción de esas dos medias (puntos de Math, n). No afirme significancia ni invente un p.",
+        keywords:[["math"],["hombre"],["mujer"],["66.65","66.6"],["64.54","64.5"]],
+        correct:"Los hombres tienen media 66.65 (n = 141) y las mujeres 64.54 (n = 155) puntos. Sin p en el banco no se declara significancia.",
+        explain:"by Sex: summarize Math." }),
+      q({ id:"b5-t-5", topic:"t4", type:"calc", points:1, prompt:"Con toda la muestra de Math, reporte media, desviación estándar (dos decimales) y n.",
+        expected:{ numbers:[65.55, 8.16, 296], tol:0.01 }, correct:"65.55; 8.16; n = 296.", explain:"No use 307: Math tiene missing." }),
+      q({ id:"b5-t-6", topic:"t4", type:"interp", points:1, prompt:"La junta quiere «aceptar» que Math vale 75 puntos porque la media muestral «se parece» a 75. Explique, sin aceptar H0, por qué esa frase está mal y qué hipótesis se contrasta (μ = 75).",
+        keywords:[["no se rechaza","no rechaza","nunca se acepta","no se acepta"],["75"]], forbidden:[["acepto h0"]],
+        hypo:{ param:"mu", h0eq:true, context:["75"] },
+        correct:"H0 es μ = 75, no x̄. Nunca se acepta H0: se rechaza o no se rechaza. Aquí z = −19.92: se rechaza.",
+        explain:"ztest Math == 75." }),
+      q({ id:"b5-t-7", topic:"t4", type:"interp", points:1.5, prompt:"Calcule z de Math contra 75 y redacte la conclusión gerencial a α = 0.05 (puntos, p vs α). No acepte H0.",
+        keywords:[["rechaza"],["75"],["math"],["19.92","-19"]], forbidden:[["acepto h0"]],
+        expected:{ numbers:[-19.92], tol:0.01 },
+        correct:"z = −19.92. Se rechaza H0: el promedio poblacional de Math no es 75 puntos.",
+        explain:"(65.55−75)/(8.16/√296)." }),
+      q({ id:"b5-t-8", topic:"t3", type:"stata", points:1.5, prompt:"Un compañero corrió el IC de StudyTime (no de Math). Reporte n, media y el IC 95% [LI; LS] en horas.",
+        stata:`. ci means StudyTime, level(95)\n    Variable |        Obs        Mean    [95% conf. interval]\n  StudyTime  |        281        7.31          6.81      7.82`,
+        expected:{ numbers:[281, 7.31, 6.81, 7.82], tol:0.01 },
+        correct:"n = 281; media 7.31; IC [6.81; 7.82] horas.",
+        explain:"7 faltantes de StudyTime. No use 307.", stataCmd:"ci means StudyTime, level(95)" })
+    ]};
+  }
+  function qsBase5Zpct() {
+    return { etiqueta: "Porcentajes de procedencia y prueba Z de Math", questions: [
+      q({ id:"b5-z-1", topic:"t4", type:"calc", points:1.5, prompt:"La junta quiere el perfil de procedencia. Reporte el porcentaje In state (dos decimales y %) y cuántos estudiantes de 307 son In state.",
+        expected:{ numbers:[78.83, 242], tol:0.01 }, correct:"78.83% (242 de 307).", explain:"Out of state = 21.17%." }),
+      q({ id:"b5-z-2", topic:"t4", type:"calc", points:1, prompt:"Además del perfil In state, reporte el porcentaje Freshman (dos decimales y %) y el n de Freshman sobre 307.",
+        expected:{ numbers:[34.85, 107], tol:0.01 }, correct:"34.85% (107 de 307).", explain:"Sophomore = 22.15%, no se pide aquí." }),
+      q({ id:"b5-z-3", topic:"t4", type:"cmd", points:1, prompt:"Escriba el comando de Stata de la prueba Z de Math contra el valor de referencia 75 que usa la junta.",
+        cmd:[["ztest"],["math"],["75"]], stataCmd:"ztest Math == 75", correct:"ztest Math == 75", explain:"O ttest Math == 75 si usa s." }),
+      q({ id:"b5-z-4", topic:"t4", type:"hypo", points:1, prompt:"Redacte H0 y H1: el promedio poblacional de Math es 75 puntos (dos colas). Use μ, no la media muestral.",
+        hypo:{ param:"mu", h0eq:true, context:["75"] }, correct:"H0: μ = 75. H1: μ ≠ 75.", explain:"No x̄ = 75." }),
+      q({ id:"b5-z-5", topic:"t4", type:"interp", points:1, prompt:"Calcule el estadístico z de Math contra 75 y, en la misma respuesta, dígale a la junta si ese valor es grande en valor absoluto y qué implica para μ = 75. Incluya el z con dos decimales y signo.",
+        expected:{ numbers:[-19.92], tol:0.01 }, keywords:[["75"],["math"]],
+        correct:"z = −19.92, muy lejos de 0: el promedio poblacional no es 75 puntos.", explain:"Media 65.55; sd 8.16; n = 296." }),
+      q({ id:"b5-z-6", topic:"t4", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para la junta: α = 0.05, Math en puntos, p comparado con α. No acepte H0.",
+        keywords:[["rechaza"],["75"],["math"],["0.05"]], forbidden:[["acepto h0"]],
+        correct:"p ≈ 0 < 0.05: se rechaza H0. El promedio poblacional de Math no es 75 puntos.", explain:"z = −19.92." }),
+      q({ id:"b5-z-7", topic:"t4", type:"interp", points:1.5, prompt:"Interprete el porcentaje In state para un folleto: es de la muestra, no es μ. Luego, a α = 0.05, ¿rechazaría H0: p = 0.50? Justifique sin aceptar H0.",
+        keywords:[["in state","estado"],["muestra","porcentaje"],["rechaza"],["0.5","50"]], forbidden:[["acepto h0"]],
+        correct:"En la muestra, 78.83% son In state (no es μ). Se rechaza p = 0.50 porque 78.83% está lejos de 50%.",
+        explain:"prtest sobre dummy 0/1." }),
+      q({ id:"b5-z-8", topic:"t3", type:"stata", points:1.5, prompt:"Lea esta salida del porcentaje On-campus (no In state). Reporte el porcentaje y el IC 95%, y dígase si contiene 50%.",
+        stata:`. ci proportions oncamp, level(95)\nProportion = 0.3974  (39.74%)\n[95% Conf. Interval] = [0.3427; 0.4521]\nn = 122 On-campus de 307`,
+        expected:{ numbers:[39.74, 34.27, 45.21], tol:0.01 },
+        keywords:[["50","0.5"],["no"]],
+        correct:"39.74%; IC [34.27%; 45.21%]; no contiene 50%.",
+        explain:"122/307. Distinto del 78.83% In state.", stataCmd:"ci proportions oncamp, level(95)" })
+    ]};
+  }
+  function qsBase5Graph() {
+    return { etiqueta: "Gráficos de Math y Smoking, con contraste a 75", questions: [
+      q({ id:"b5-g-1", topic:"t11", type:"cmd", points:1.5, prompt:"Admisiones pide un histograma de Math en porcentajes con curva normal, listo para la junta. Escriba el comando y nombre los cuatro elementos de presentación obligatorios.",
+        cmd:[["histogram"],["math"]], keywords:[["titulo"],["subtitulo"],["leyenda"],["fuente","nota"]],
+        stataCmd:"histogram Math, percent normal",
+        correct:"histogram Math, percent normal más título, subtítulo, leyenda y nota con fuente.", explain:"percent, no frecuencias crudas." }),
+      q({ id:"b5-g-2", topic:"t11", type:"calc", points:1, prompt:"Para anotar el histograma, reporte media y sd de Math (dos decimales) y el n de Math.",
+        expected:{ numbers:[65.55, 8.16, 296], tol:0.01 }, correct:"65.55; 8.16; n = 296.", explain:"Asimetría −0.26; curtosis ≈ 0.42." }),
+      q({ id:"b5-g-3", topic:"t11", type:"interp", points:1, prompt:"Reporte la asimetría de Math (dos decimales, con signo) y explíquele a la junta a qué lado queda la cola.",
+        expected:{ numbers:[-0.26], tol:0.01 }, keywords:[["izquierda","negativ"]],
+        correct:"−0.26: asimetría negativa, cola a la izquierda (leve).", explain:"Curtosis ≈ 0.42." }),
+      q({ id:"b5-g-4", topic:"t11", type:"interp", points:1.5, prompt:"Redacte para la junta qué implica esa asimetría: ¿cola a la izquierda o a la derecha? ¿Math se aleja mucho de la normal? Use también la curtosis del banco si la recuerda.",
+        keywords:[["izquierda","negativ"]], correct:"Asimetría negativa: cola a la izquierda, leve. Curtosis ≈ 0.42: cercana a normal.", explain:"No exagerar." }),
+      q({ id:"b5-g-5", topic:"t11", type:"calc", points:1, prompt:"En un gráfico de barras de Smoking por Sex, reporte el % de no fumadores en hombres y en mujeres (dos decimales, ese orden).",
+        expected:{ numbers:[72.11, 71.25], tol:0.01 }, correct:"72.11% y 71.25%.", explain:"Hombres: pasado 8.16%, actual 19.73%. Mujeres: 13.12% y 15.62%." }),
+      q({ id:"b5-g-6", topic:"t4", type:"hypo", points:1, prompt:"Junto al histograma se contrastará Math con 75. Redacte H0 y H1 (μ = 75, dos colas).",
+        hypo:{ param:"mu", h0eq:true, context:["75"] }, correct:"H0: μ = 75.", explain:"z = −19.92." }),
+      q({ id:"b5-g-7", topic:"t4", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de esa prueba Z para la junta (α = 0.05, puntos de Math). No acepte H0.",
+        keywords:[["rechaza"],["75"],["math"]], forbidden:[["acepto h0"]],
+        correct:"z = −19.92; se rechaza H0. El promedio poblacional no es 75 puntos.", explain:"n = 296." }),
+      q({ id:"b5-g-8", topic:"t11", type:"stata", points:1.5, prompt:"Un compañero corrió barras de StudyTime, no de Math. Lea n, media y el IC 95% en horas.",
+        stata:`. ci means StudyTime, level(95)\nObs = 281  Mean = 7.31  [95% conf. interval] 6.81  7.82`,
+        expected:{ numbers:[281, 7.31], tol:0.01 },
+        correct:"n = 281; media 7.31 horas; IC [6.81; 7.82].",
+        explain:"No son los 296 de Math.", stataCmd:"ci means StudyTime, level(95)" })
+    ]};
+  }
+  function qsBase5Clean() {
+    return { etiqueta: "Dummy On-campus y perfil de residencia", questions: [
+      q({ id:"b5-cl-1", topic:"t10", type:"cmd", points:1.5, prompt:"LiveOnCampus está en texto (On-campus / Off-campus). Escriba el do-file: dummy oncamp (1 = On-campus) con if !missing, etiquetas, y el comando del IC de la proporción al 95%.",
+        cmd:[["gen","generate","encode"],["label"]], stataCmd:'gen oncamp = (LiveOnCampus=="On-campus") if !missing(LiveOnCampus)',
+        correct:"gen oncamp = (LiveOnCampus==\"On-campus\") if !missing(LiveOnCampus); label define ... ; ci proportions oncamp, level(95)",
+        explain:"encode LiveOnCampus, gen(live) también sirve." }),
+      q({ id:"b5-cl-2", topic:"t10", type:"interp", points:1, prompt:"Cuando el examen pide guardar, ¿qué archivo se entrega a la profesora y por qué no el .dta de base5?",
+        keywords:[["do",".do"],["dta"]], correct:"El do-file (.do), no la base.", explain:"Reproduce la limpieza." }),
+      q({ id:"b5-cl-3", topic:"t4", type:"hypo", points:1, prompt:"Con la dummy, se probará si la proporción poblacional On-campus es 0.50. Redacte H0 y H1 (use p).",
+        hypo:{ param:"p", h0eq:true, context:["0.5","0.50"] }, correct:"H0: p = 0.50.", explain:"H1: ≠ 0.50." }),
+      q({ id:"b5-cl-4", topic:"t4", type:"calc", points:1.5, prompt:"Tras crear oncamp, reporte el porcentaje On-campus (dos decimales y %) y su n (cuántos de 307).",
+        expected:{ numbers:[39.74, 122], tol:0.01 }, correct:"39.74% (122 de 307).", explain:"IC [34.27%; 45.21%], no se pide aquí para no duplicar el examen de IC." }),
+      q({ id:"b5-cl-5", topic:"t4", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para vivienda estudiantil: a α = 0.05, ¿la proporción On-campus es 50%? Use el IC o un prtest. No acepte H0.",
+        keywords:[["campus"],["50","0.5"],["rechaza"]], forbidden:[["acepto h0"]],
+        correct:"El IC no contiene 50%: se rechaza H0: p = 0.50. Menos de la mitad vive en campus.",
+        explain:"39.74%." }),
+      q({ id:"b5-cl-6", topic:"t10", type:"interp", points:1, prompt:"Explique a quien limpia la base por qué debe usar if !missing al crear oncamp y qué pasaría si lo omite.",
+        keywords:[["missing","faltant"],["0","cero"]], correct:"Sin el if, los missing se vuelven 0 (como Off-campus) y sesgan el porcentaje.", explain:"No inventar ceros." }),
+      q({ id:"b5-cl-7", topic:"t4", type:"calc", points:1, prompt:"Reporte el porcentaje In state (dos decimales y %), que no es la dummy de campus.",
+        expected:{ numbers:[78.83], tol:0.01 }, correct:"78.83%.", explain:"242 de 307. Out of state 21.17%." }),
+      q({ id:"b5-cl-8", topic:"t4", type:"stata", points:1.5, prompt:"Otro estudiante contrastó Math, no la dummy. Lea z y n y decida sobre μ = 75 a α = 0.05.",
+        stata:`. ztest Math == 75\nMean = 65.55   z = -19.92   P>|z| = 0.0000\nNumber of obs = 296`,
+        expected:{ numbers:[-19.92], tol:0.01 }, keywords:[["rechaza"],["75"]],
+        correct:"z = −19.92; n = 296; se rechaza H0: μ = 75.",
+        explain:"sd = 8.16.", stataCmd:"ztest Math == 75" })
+    ]};
+  }
+  function qsBase5Out() {
+    return { etiqueta: "Lectura de la prueba Z de Math y descriptivas de estudio", questions: [
+      q({ id:"b5-o-1", topic:"t4", type:"stata", points:1.5, prompt:"La junta recibió esta salida. Interprete z contra 75: decisión a α = 0.05 en puntos de Math, sin aceptar H0.",
+        stata:`. ztest Math == 75\nNumber of obs = 296\nMean = 65.55\nStd. Dev. = 8.16\nz = -19.92\nP>|z| = 0.0000`,
+        expected:{ numbers:[-19.92], tol:0.01 },
+        keywords:[["rechaza"],["75"],["math"]], forbidden:[["acepto h0"]],
+        correct:"z = −19.92; p ≈ 0: se rechaza H0. El promedio poblacional de Math no es 75 puntos.",
+        explain:"n = 296.", stataCmd:"ztest Math == 75" }),
+      q({ id:"b5-o-2", topic:"t4", type:"hypo", points:1, prompt:"Redacte H0 y H1 que corresponden a la prueba Z de Math contra 75 mostrada arriba. Use μ.",
+        hypo:{ param:"mu", h0eq:true, context:["75"] }, correct:"H0: μ = 75. H1: μ ≠ 75.", explain:"μ." }),
+      q({ id:"b5-o-3", topic:"t4", type:"cmd", points:1, prompt:"Escriba el comando de Stata que produjo esa salida de la prueba Z de Math contra 75 (ztest con igualdad).",
+        cmd:[["ztest"],["75"]], stataCmd:"ztest Math == 75", correct:"ztest Math == 75", explain:"O ttest Math == 75." }),
+      q({ id:"b5-o-4", topic:"t3", type:"calc", points:1.5, prompt:"StudyTime no está en la salida. Obtenga en Stata el IC 95% de su media, formato [LI; LS] en horas.",
+        expected:{ numbers:[6.81, 7.82], tol:0.01 }, correct:"[6.81; 7.82]", explain:"n = 281; media 7.31; sd 4.30." }),
+      q({ id:"b5-o-5", topic:"t3", type:"interp", points:1.5, prompt:"Redacte la plantilla de 95% de confianza en la población para StudyTime (horas) dirigida a la junta, y dígase si contiene 7.",
+        keywords:[["95"],["poblacion"],["horas"],["7"]],
+        correct:"Estoy un 95% confiado de que el promedio poblacional de StudyTime está entre 6.81 y 7.82 horas. Sí contiene 7.",
+        explain:"No se rechaza μ = 7 a 0.05." }),
+      q({ id:"b5-o-6", topic:"t11", type:"interp", points:1, prompt:"summarize Math da asimetría −0.26. Explique a la junta a qué lado está la cola y si eso aleja mucho a Math de la normal.",
+        keywords:[["izquierda","negativ"]], correct:"Asimetría negativa: cola a la izquierda, leve (curtosis ≈ 0.42).", explain:"Cercana a simétrica." }),
+      q({ id:"b5-o-7", topic:"t4", type:"calc", points:1, prompt:"El perfil In state tampoco está en la ztest. Reporte ese porcentaje (dos decimales y %).",
+        expected:{ numbers:[78.83], tol:0.01 }, correct:"78.83%.", explain:"242/307." }),
+      q({ id:"b5-o-8", topic:"t5", type:"interp", points:1.5, prompt:"by Sex: summarize Math da 66.65 (n = 141) vs 64.54 (n = 155). Describa la brecha en puntos para equidad académica. No invente el p del ttest (no está en el banco).",
+        keywords:[["math"],["hombre"],["mujer"]],
+        correct:"Los hombres tienen 66.65 y las mujeres 64.54 puntos (n 141 y 155). Sin p no se declara significancia.",
+        explain:"Diferencia muestral 2.11." })
+    ]};
+  }
+
+  function qsAutoTtest() {
+    return { etiqueta: "mpg y price por origen (foreign)", questions: [
+      q({ id:"au-t-1", topic:"t5", type:"cmd", points:1, prompt:"El concesionario quiere comparar mpg entre autos nacionales (foreign = 0) y extranjeros (foreign = 1). Escriba primero sdtest o robvar y luego el ttest. Indique si usa unequal.",
+        cmd:[["sdtest","robvar"],["mpg"]], stataCmd:"sdtest mpg, by(foreign)  /  ttest mpg, by(foreign)",
+        correct:"sdtest mpg, by(foreign) y ttest mpg, by(foreign) (unequal opcional).",
+        explain:"ratio = 0.515; 2·Pr = 0.055; robvar W0 = 1.93, p = 0.169." }),
+      q({ id:"au-t-2", topic:"t5", type:"hypo", points:1, prompt:"Redacte H0 y H1 a dos colas para las medias poblacionales de mpg de nacionales y extranjeros (μ).",
+        hypo:{ param:"mu", h0eq:true, context:["0"] }, correct:"H0: μD − μF = 0.", explain:"μ." }),
+      q({ id:"au-t-3", topic:"t5", type:"calc", points:1.5, prompt:"Reporte las medias de mpg Domestic y Foreign (dos decimales) y la diferencia Domestic − Foreign (con signo).",
+        expected:{ numbers:[19.83, 24.77, -4.95], tol:0.01, altNumbers:[4.95] }, correct:"19.83 vs 24.77; diff = −4.95 mpg.",
+        explain:"Nacionales rinden menos." }),
+      q({ id:"au-t-4", topic:"t5", type:"interp", points:1, prompt:"Reporte el p bilateral de mpg con varianzas iguales y el p con unequal (cuatro decimales) y dígale al concesionario si la decisión a 0.05 cambia al usar Welch.",
+        expected:{ numbers:[0.0005, 0.0034], tol:0.0002 }, keywords:[["rechaza"],["igual","misma","no cambia"]],
+        correct:"0.0005 y 0.0034: en ambos se rechaza H0; Welch no cambia la decisión.", explain:"t unequal = −3.18." }),
+      q({ id:"au-t-5", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para el catálogo: α = 0.05, mpg, quién rinde más. No acepte H0.",
+        keywords:[["mpg"],["rechaza"],["extranj","foreign","import"],["nacional","domestic"]], forbidden:[["acepto h0"]],
+        correct:"Se rechaza H0 (p = 0.0005 o 0.0034). Los nacionales rinden unos 4.95 mpg menos.",
+        explain:"t unequal = −3.18." }),
+      q({ id:"au-t-6", topic:"t5", type:"calc", points:1, prompt:"Ahora price (dólares). Reporte las medias Domestic y Foreign (un decimal) y el p del ttest (tres decimales).",
+        expected:{ numbers:[6072.4, 6384.7, 0.680], tol:0.1 }, correct:"6072.4 y 6384.7; p = 0.680.", explain:"t = −0.41. No significativa." }),
+      q({ id:"au-t-7", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial sobre el precio según origen, α = 0.05. No acepte H0.",
+        keywords:[["price","precio"],["0.68","0.680"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.680 > 0.05: no se rechaza H0. No hay evidencia de diferencia de precio medio por origen.",
+        explain:"Medias 6072.4 vs 6384.7." }),
+      q({ id:"au-t-8", topic:"t5", type:"stata", points:1.5, prompt:"Lea el sdtest de mpg (no el ttest de medias). ¿Se rechaza igualdad de varianzas a 0.05? Reporte p.",
+        stata:`. sdtest mpg, by(foreign)\nratio = 0.515\n2*Pr(F > f) = 0.055`,
+        expected:{ numbers:[0.055], tol:0.001 },
+        keywords:[["no se rechaza","no rechaza"],["varianza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.055 > 0.05: no se rechaza igualdad de varianzas. El ttest sin unequal es válido.",
+        explain:"robvar W0 = 1.93, p = 0.169. Unequal sigue siendo aceptable (p = 0.0034).",
+        stataCmd:"sdtest mpg, by(foreign)" })
+    ]};
+  }
+  function qsAutoChi() {
+    return { etiqueta: "Chi-cuadrado (rep78 y precio alto) con foreign", questions: [
+      q({ id:"au-c-1", topic:"t6", type:"cmd", points:1, prompt:"El concesionario pregunta si el registro de reparación (rep78) se asocia con el origen (foreign). Escriba tab con chi2 y expected.",
+        cmd:[["tab"],["rep78"],["foreign"],["chi2"]], stataCmd:"tab rep78 foreign, chi2 expected",
+        correct:"tab rep78 foreign, chi2 expected", explain:"n = 69 en rep78 (5 faltantes)." }),
+      q({ id:"au-c-2", topic:"t6", type:"hypo", points:1, prompt:"Redacte H0 y H1 de independencia entre el registro de reparación (rep78) y el origen (foreign) para el taller.",
+        hypo:{ param:"indep", h0eq:true, context:["independ"] }, correct:"H0: independientes. H1: asociadas.", explain:"Cola derecha." }),
+      q({ id:"au-c-3", topic:"t6", type:"calc", points:1.5, prompt:"Reporte el χ² de Pearson y los grados de libertad de la tabla rep78 × foreign (n con faltantes de rep78).",
+        expected:{ numbers:[27.26, 4], tol:0.01 }, correct:"27.26; gl = 4.", explain:"p < 0.001." }),
+      q({ id:"au-c-4", topic:"t6", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial: ¿se cumple E ≥ 5? Si no, qué hacer. A α = 0.05, ¿hay asociación? ¿Causalidad del origen sobre la reparación?",
+        keywords:[["5"],["fisher","exact","no"],["asoci","independ"],["causal"]],
+        correct:"No: 4 de 10 celdas E < 5; use exact/Fisher o repórtelo. p < 0.001: hay asociación, no causalidad.",
+        explain:"n = 69." }),
+      q({ id:"au-c-5", topic:"t10", type:"interp", points:1, prompt:"Explique al equipo de datos cómo crear caro = 1 si price > 6000 respetando missing y por qué el if !missing evita inventar «no caros». El comando tab caro foreign, chi2 se usa después.",
+        keywords:[["missing","faltant"],["6000"],["0","cero"]],
+        correct:"gen caro = (price > 6000) if !missing(price). Sin el if, los missing se vuelven 0.", explain:"n = 74 en price." }),
+      q({ id:"au-c-6", topic:"t6", type:"calc", points:1, prompt:"De la tabla caro × foreign, reporte χ², grados de libertad y p (tres decimales) para el informe de precios altos.",
+        expected:{ numbers:[1.41, 1, 0.235], tol:0.01 }, correct:"1.41; gl = 1; p = 0.235.", explain:"No significativa." }),
+      q({ id:"au-c-7", topic:"t6", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial sobre autos caros y origen, α = 0.05. No acepte H0.",
+        keywords:[["0.235"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.235 > 0.05: no se rechaza independencia entre caro y foreign.",
+        explain:"χ² = 1.41." }),
+      q({ id:"au-c-8", topic:"t4", type:"stata", points:1.5, prompt:"Otro informe miró la proporción de extranjeros, no el chi2. Lea p̂, z y p, y decida si p = 0.50 a α = 0.05.",
+        stata:`. prtest foreign == 0.5\nMean = 0.297   z = -3.49   P>|z| = 0.0005\nNumber of obs = 74  (22 extranjeros)`,
+        expected:{ numbers:[0.297, -3.49, 0.0005], tol:0.002 },
+        keywords:[["rechaza"],["0.5","50"]],
+        correct:"p̂ = 0.297; z = −3.49; p ≈ 0.0005: se rechaza H0: p = 0.50.",
+        explain:"22/74.", stataCmd:"prtest foreign == 0.5" })
+    ]};
+  }
+  function qsAutoRegM() {
+    return { etiqueta: "Regresión de price y contraste de mpg por origen", questions: [
+      q({ id:"au-rm-1", topic:"t9", type:"cmd", points:1, prompt:"El concesionario quiere explicar el precio (price, dólares) con el rendimiento (mpg) y el origen (foreign). Escriba el comando.",
+        cmd:[["regress","reg"],["price"],["mpg"]], stataCmd:"regress price mpg foreign",
+        correct:"regress price mpg foreign", explain:"n = 74." }),
+      q({ id:"au-rm-2", topic:"t9", type:"calc", points:1.5, prompt:"Reporte los coeficientes de mpg y de foreign (dos decimales, con signo) y el p de foreign (tres decimales).",
+        expected:{ numbers:[-294.20, 1767.29, 0.014], tol:0.01 }, correct:"−294.20; 1,767.29; p = 0.014.",
+        explain:"mpg p < 0.001." }),
+      q({ id:"au-rm-3", topic:"t9", type:"calc", points:1, prompt:"Del modelo price ~ mpg + foreign, reporte el intercepto, el R² y el n de autos para el catálogo.",
+        expected:{ numbers:[11905.42, 0.2838, 74], tol:0.01 }, correct:"11,905.42; 0.2838; n = 74.",
+        explain:"mpg = 0 no es un auto realista." }),
+      q({ id:"au-rm-4", topic:"t9", type:"hypo", points:1, prompt:"Redacte H0 y H1 para el coeficiente de mpg en esa regresión de price. Use B_mpg.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_mpg = 0.", explain:"Se rechaza." }),
+      q({ id:"au-rm-5", topic:"t9", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de mpg para el catálogo: dólares, «manteniendo foreign constante», significancia a 0.05.",
+        keywords:[["mpg"],["294"],["dolar","price"],["manteniendo","constante"]],
+        correct:"Por cada mpg adicional, el precio baja 294.20 dólares en promedio, manteniendo foreign fijo. p < 0.001: significativa.",
+        explain:"No afirme que «subir mpg causa» el precio de lista." }),
+      q({ id:"au-rm-6", topic:"t9", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial de foreign: dólares vs nacionales (referencia 0), ceteris paribus, y si es significativa a 0.05.",
+        keywords:[["foreign","extranj"],["1767"],["domest","nacional"]],
+        correct:"Comparado con nacionales, los extranjeros cuestan 1,767.29 dólares más, ceteris paribus. p = 0.014: significativa.",
+        explain:"Dummy 0/1." }),
+      q({ id:"au-rm-7", topic:"t9", type:"interp", points:1, prompt:"Explique el R² a un vendedor: qué porcentaje de la varianza de price cubre el modelo. ¿Prueba causalidad?",
+        keywords:[["28","0.2838","varianza"],["causal"]],
+        correct:"El modelo explica el 28.38% de la varianza de price. No es causalidad.",
+        explain:"Prob > F = 0.0000: globalmente significativo." }),
+      q({ id:"au-rm-8", topic:"t5", type:"stata", points:1.5, prompt:"Antes de regresar, se comparó mpg. Lea medias y p (varianzas iguales) y concluya quién rinde más.",
+        stata:`. ttest mpg, by(foreign)\nDomestic mean = 19.83\nForeign mean  = 24.77\nHa: diff != 0  Pr(|T| > |t|) = 0.0005`,
+        expected:{ numbers:[19.83, 24.77, 0.0005], tol:0.01 },
+        keywords:[["extranj","foreign"],["mpg"]],
+        correct:"19.83 vs 24.77 mpg; p = 0.0005: los extranjeros rinden más.",
+        explain:"Unequal p = 0.0034; t = −3.18. diff Domestic − Foreign = −4.95.",
+        stataCmd:"ttest mpg, by(foreign)" })
+    ]};
+  }
+  function qsAutoZpct() {
+    return { etiqueta: "Proporción de extranjeros y media de price", questions: [
+      q({ id:"au-z-1", topic:"t4", type:"cmd", points:1, prompt:"El concesionario pregunta si la mitad de los autos son extranjeros. Escriba prtest de foreign contra 0.5.",
+        cmd:[["prtest"],["foreign"]], stataCmd:"prtest foreign == 0.5", correct:"prtest foreign == 0.5", explain:"foreign ya es 0/1." }),
+      q({ id:"au-z-2", topic:"t4", type:"hypo", points:1, prompt:"Redacte H0 y H1: la proporción poblacional de autos extranjeros (foreign) es 0.50. Use p, no p̂.",
+        hypo:{ param:"p", h0eq:true, context:["0.5","0.50"] }, correct:"H0: p = 0.50. H1: p ≠ 0.50.", explain:"p̂ no va en H0." }),
+      q({ id:"au-z-3", topic:"t4", type:"calc", points:1.5, prompt:"Reporte la proporción muestral de extranjeros (tres decimales), el n de extranjeros y el z (dos decimales, con signo).",
+        expected:{ numbers:[0.297, 22, -3.49], tol:0.01 }, correct:"0.297 (22/74); z = −3.49.", explain:"p ≈ 0.0005." }),
+      q({ id:"au-z-4", topic:"t4", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial para el inventario: α = 0.05, ¿la mitad de la población de autos es extranjera? No acepte H0.",
+        keywords:[["rechaza"],["0.5","50"],["foreign","extranj"]], forbidden:[["acepto h0"]],
+        correct:"Se rechaza H0: p no es 0.50 (p̂ = 0.297, p ≈ 0.0005).", explain:"Menos de la mitad son extranjeros." }),
+      q({ id:"au-z-5", topic:"t5", type:"interp", points:1, prompt:"Finanzas quiere contrastar si el precio medio poblacional es 6,000 dólares. Explique por qué H0 usa μ = 6000 y no la media muestral, y nombre el comando ttest price == 6000 sin copiarlo como única respuesta.",
+        keywords:[["mu","μ","poblacion"],["6000"]],
+        hypo:{ param:"mu", h0eq:true, context:["6000"] },
+        correct:"H0: μ = 6000, no x̄. Comando: ttest price == 6000.", explain:"Media muestral 6,165.26." }),
+      q({ id:"au-z-6", topic:"t5", type:"calc", points:1, prompt:"De ttest price == 6000, reporte la media (dos decimales) y el p (tres decimales).",
+        expected:{ numbers:[6165.26, 0.631], tol:0.01 }, correct:"6,165.26; p = 0.631.", explain:"No se rechaza μ = 6000." }),
+      q({ id:"au-z-7", topic:"t5", type:"interp", points:1.5, prompt:"Redacte la decisión a α = 0.05 sobre μ_price = 6000 para finanzas del lote. No acepte H0.",
+        keywords:[["0.631"],["no se rechaza","no rechaza"],["6000"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.631 > 0.05: no se rechaza H0: μ = 6000.", explain:"Media 6,165.26." }),
+      q({ id:"au-z-8", topic:"t5", type:"stata", points:1.5, prompt:"Un mecánico contrastó mpg contra 20 (cola derecha), no el precio. Lea la media y el p, y decida a 0.05.",
+        stata:`. ttest mpg == 20\nMean = 21.30\nHa: mean > 20   p = 0.029`,
+        expected:{ numbers:[21.30, 0.029], tol:0.01 },
+        keywords:[["20"],["mpg"]],
+        correct:"Media 21.30 mpg; p ≈ 0.029: a 0.05 se rechaza μ ≤ 20 en la cola derecha.",
+        explain:"No es el p de foreign.", stataCmd:"ttest mpg == 20" })
+    ]};
+  }
+  function qsAutoGraph() {
+    return { etiqueta: "Gráficos de price y mpg, con un modelo de precio", questions: [
+      q({ id:"au-g-1", topic:"t11", type:"cmd", points:1.5, prompt:"El concesionario pide un histograma de price (dólares) en porcentajes con curva normal. Escriba el comando y los cuatro elementos de presentación.",
+        cmd:[["histogram"],["price"]], keywords:[["titulo"],["subtitulo"],["leyenda"],["fuente","nota"]],
+        stataCmd:"histogram price, percent normal",
+        correct:"histogram price, percent normal más título, subtítulo, leyenda y nota con fuente.", explain:"percent." }),
+      q({ id:"au-g-2", topic:"t11", type:"calc", points:1, prompt:"Tras graph bar (mean) mpg, over(foreign), anote las medias de mpg de nacionales y de extranjeros (dos decimales, ese orden) para el pie del gráfico.",
+        expected:{ numbers:[19.83, 24.77], tol:0.01 }, correct:"19.83 y 24.77 mpg.",
+        explain:"El comando es graph bar (mean) mpg, over(foreign). diff = −4.95." }),
+      q({ id:"au-g-3", topic:"t4", type:"calc", points:1, prompt:"Anote en el gráfico de barras la proporción de extranjeros (tres decimales) y cuántos autos de 74 lo son.",
+        expected:{ numbers:[0.297, 22], tol:0.002 }, correct:"0.297 (22 de 74).", explain:"29.7%." }),
+      q({ id:"au-g-4", topic:"t11", type:"interp", points:1, prompt:"Explique al concesionario por qué tab price sería una mala idea en el informe del lote (tipo de variable).",
+        keywords:[["continu","much","dolar"]], correct:"price es cuantitativa continua; tab genera demasiadas filas. Use summarize o histogram.", explain:"tab foreign sí." }),
+      q({ id:"au-g-5", topic:"t9", type:"hypo", points:1, prompt:"Junto al gráfico se presentará price ~ mpg + foreign. Redacte H0 y H1 para B_mpg.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_mpg = 0.", explain:"Se rechaza." }),
+      q({ id:"au-g-6", topic:"t9", type:"interp", points:1.5, prompt:"Redacte para vendedores la lectura de mpg en dólares, ceteris paribus, y si es significativa a 0.05.",
+        keywords:[["mpg"],["294"],["dolar","price"]],
+        correct:"Por cada mpg más, el precio baja 294.20 dólares en promedio, ceteris paribus. p < 0.001.",
+        explain:"foreign +1,767.29, p = 0.014." }),
+      q({ id:"au-g-7", topic:"t9", type:"interp", points:1.5, prompt:"Explique el R² de ese modelo (porcentaje de varianza de price) y niegue la causalidad.",
+        keywords:[["28","0.2838","varianza"],["causal"]],
+        correct:"R² = 0.2838: 28.38% de la varianza de price. No es causalidad.",
+        explain:"n = 74. Prob > F = 0.0000." }),
+      q({ id:"au-g-8", topic:"t9", type:"stata", points:1.5, prompt:"Lea esta salida del modelo (no pida mpg otra vez: reporte intercepto, foreign y R²).",
+        stata:`. regress price mpg foreign\nNumber of obs = 74\nprice | Coef.   P>|t|\nmpg | -294.20  0.000\nforeign | 1767.29  0.014\n_cons | 11905.42\nR-squared = 0.2838\nProb > F = 0.0000`,
+        expected:{ numbers:[11905.42, 1767.29, 0.2838], tol:0.01 },
+        correct:"Intercepto 11,905.42; foreign 1,767.29; R² = 0.2838.",
+        explain:"p_foreign = 0.014.", stataCmd:"regress price mpg foreign" })
+    ]};
+  }
+  function qsAutoClean() {
+    return { etiqueta: "Dummy caro, etiquetas de foreign y un chi-cuadrado", questions: [
+      q({ id:"au-cl-1", topic:"t10", type:"cmd", points:1.5, prompt:"Escriba el do-file: dummy caro (1 si price > 6000) con if !missing, etiquetas de foreign (0 = nacional, 1 = extranjero) y el tab caro × foreign con chi2.",
+        cmd:[["gen","generate"],["label"]], stataCmd:'gen caro = (price > 6000) if !missing(price)',
+        correct:"gen caro = (price > 6000) if !missing(price); label define forlbl 0 \"nacional\" 1 \"extranjero\"; tab caro foreign, chi2",
+        explain:"Se guarda el .do." }),
+      q({ id:"au-cl-2", topic:"t10", type:"interp", points:1, prompt:"Cuando el examen pide guardar, ¿qué archivo se entrega y por qué no el .dta, si auto se abre con sysuse?",
+        keywords:[["do",".do"],["dta"]], correct:"El do-file, no la base.", explain:"sysuse auto se vuelve a abrir." }),
+      q({ id:"au-cl-3", topic:"t6", type:"hypo", points:1, prompt:"Redacte H0 y H1 de independencia entre la dummy caro y foreign para el cruce de precios altos.",
+        hypo:{ param:"indep", h0eq:true, context:["independ"] }, correct:"H0: independientes.", explain:"p = 0.235." }),
+      q({ id:"au-cl-4", topic:"t6", type:"calc", points:1.5, prompt:"De caro × foreign, reporte χ², grados de libertad y p (tres decimales) según el banco.",
+        expected:{ numbers:[1.41, 1, 0.235], tol:0.01 }, correct:"1.41; gl = 1; p = 0.235.", explain:"No significativa." }),
+      q({ id:"au-cl-5", topic:"t6", type:"interp", points:1.5, prompt:"Redacte la conclusión gerencial: ¿los autos caros se asocian al origen a α = 0.05? No acepte H0.",
+        keywords:[["0.235"],["no se rechaza","no rechaza"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.235: no se rechaza independencia.", explain:"χ² = 1.41." }),
+      q({ id:"au-cl-6", topic:"t10", type:"calc", points:1, prompt:"¿Cuántas observaciones usa la tabla de rep78 (no la de caro) según el banco, tras los faltantes de reparación?",
+        expected:{ numbers:[69], tol:0 }, correct:"69", explain:"74 − 5 faltantes de rep78." }),
+      q({ id:"au-cl-7", topic:"t10", type:"interp", points:1, prompt:"Si omite if !missing(price) al crear caro, ¿qué ocurre con los missing y por qué el curso insiste en el if?",
+        keywords:[["missing","faltant"],["0","cero"]], correct:"Los missing se vuelven 0 (como no caros) y sesgan el cruce.", explain:"price no tiene missing en auto; el hábito sí importa." }),
+      q({ id:"au-cl-8", topic:"t6", type:"stata", points:1.5, prompt:"Un compañero cruzó rep78 × foreign, no caro. Lea χ² y gl de esa salida. ¿Se cumple el supuesto E ≥ 5?",
+        stata:`. tab rep78 foreign, chi2 expected\nPearson chi2(4) = 27.26\nPr = 0.000\n(4 of 10 cells have expected < 5)`,
+        expected:{ numbers:[27.26, 4], tol:0.01 },
+        keywords:[["5"],["no"]],
+        correct:"χ² = 27.26; gl = 4; no se cumple E ≥ 5 (4 de 10 celdas).",
+        explain:"p < 0.001. Use exact.", stataCmd:"tab rep78 foreign, chi2 expected" })
+    ]};
+  }
+  function qsAutoOut() {
+    return { etiqueta: "Lectura de price ~ mpg + foreign y un ttest de mpg", questions: [
+      q({ id:"au-o-1", topic:"t9", type:"stata", points:1.5, prompt:"El gerente recibió esta salida. Interprete mpg para el catálogo (dólares, ceteris paribus).",
+        stata:`. regress price mpg foreign\nNumber of obs = 74\nprice | Coef.   P>|t|\nmpg | -294.20  0.000\nforeign | 1767.29  0.014\n_cons | 11905.42\nR-squared = 0.2838\nProb > F = 0.0000`,
+        expected:{ numbers:[-294.20], tol:0.01 },
+        keywords:[["mpg"],["dolar","price"],["disminu","baja","menos"]],
+        correct:"Por cada mpg adicional, el precio baja 294.20 dólares en promedio, ceteris paribus. p < 0.001.",
+        explain:"Significativa.", stataCmd:"regress price mpg foreign" }),
+      q({ id:"au-o-2", topic:"t9", type:"interp", points:1.5, prompt:"Con la misma salida, redacte la conclusión gerencial de foreign: dólares vs nacionales, p y α = 0.05.",
+        keywords:[["foreign","extranj"],["1767"],["domest","nacional"]],
+        correct:"+1,767.29 dólares vs nacionales, ceteris paribus. p = 0.014: significativa.",
+        explain:"Dummy." }),
+      q({ id:"au-o-3", topic:"t9", type:"interp", points:1, prompt:"Prob > F = 0.0000 en la regresión de price: ¿el modelo sirve en conjunto para el catálogo? Explique sin hablar de un solo coeficiente.",
+        keywords:[["global","modelo","f"],["signific"]], correct:"Sí: el modelo es globalmente significativo.", explain:"Al menos un B ≠ 0." }),
+      q({ id:"au-o-4", topic:"t9", type:"hypo", points:1, prompt:"Redacte H0 y H1 para el coeficiente de mpg en la regresión de price mostrada arriba.",
+        hypo:{ param:"b", h0eq:true, context:["0"] }, correct:"H0: B_mpg = 0.", explain:"Se rechaza." }),
+      q({ id:"au-o-5", topic:"t9", type:"cmd", points:1, prompt:"Escriba el comando de Stata que produjo la salida de price sobre mpg y foreign (regresión múltiple del catálogo).",
+        cmd:[["regress"],["price"],["mpg"]], stataCmd:"regress price mpg foreign", correct:"regress price mpg foreign", explain:"sysuse auto." }),
+      q({ id:"au-o-6", topic:"t5", type:"calc", points:1.5, prompt:"El ttest de mpg por foreign no está en la tabla. Obtenga las medias Domestic y Foreign (dos decimales) y el p equal (cuatro decimales).",
+        expected:{ numbers:[19.83, 24.77, 0.0005], tol:0.01 }, correct:"19.83 vs 24.77; p = 0.0005.",
+        explain:"Unequal p = 0.0034. diff = −4.95." }),
+      q({ id:"au-o-7", topic:"t5", type:"interp", points:1, prompt:"Redacte la conclusión gerencial de ese ttest de mpg (nacionales vs extranjeros) para el catálogo, a α = 0.05, sin aceptar H0.",
+        keywords:[["mpg"],["rechaza"],["extranj","foreign"]], forbidden:[["acepto h0"]],
+        correct:"Se rechaza H0: los extranjeros rinden más.", explain:"Nacionales ≈ 4.95 mpg menos." }),
+      q({ id:"au-o-8", topic:"t5", type:"calc", points:1.5, prompt:"sdtest de mpg tampoco está arriba. Reporte el p de igualdad de varianzas (tres decimales) y dígase si unequal es obligatorio a 0.05.",
+        expected:{ numbers:[0.055], tol:0.001 },
+        keywords:[["no se rechaza","no rechaza","igual"]], forbidden:[["acepto h0"]],
+        correct:"p = 0.055: no se rechaza igualdad; unequal no es obligatorio.",
+        explain:"robvar p = 0.169." })
+    ]};
+  }
+
+  function mixOk(qs) {
+    const c = {};
+    qs.forEach(q => { c[q.type] = (c[q.type] || 0) + 1; });
+    const miss = [];
+    if ((c.calc || 0) < 2) miss.push("calc<2");
+    if ((c.interp || 0) < 3) miss.push("interp<3");
+    if ((c.hypo || 0) < 1) miss.push("hypo");
+    if ((c.cmd || 0) < 1) miss.push("cmd");
+    if ((c.stata || 0) < 1) miss.push("stata");
+    return { ok: !miss.length, counts: c, miss };
   }
 
   function buildStataExam(ds, tipo) {
-    const map = { ic: qsIC, ttest: qsTtest, chi2: qsChi, regsimple: qsRegS, regmult: qsRegM, corr: qsCorr, clean: qsClean, zpct: qsZpct, graph: qsGraph, interpout: qsOut };
-    const fn = map[tipo];
-    let qs = fn(ds);
-    qs.forEach((q, i) => { q.id = q.id || `${ds}-${tipo}-${i}`; });
-    return { ds, tipo, questions: qs };
+    const map = {
+      data1: { ttest: qsData1Ttest, chi2: qsData1Chi, regsimple: qsData1RegS, regmult: qsData1RegM, corr: qsData1Corr, clean: qsData1Clean, graph: qsData1Graph, interpout: qsData1Out },
+      finaid: { regsimple: qsFinaidRegS, regmult: qsFinaidRegM, corr: qsFinaidCorr, clean: qsFinaidClean, graph: qsFinaidGraph, interpout: qsFinaidOut },
+      campus: { ic: qsCampusIC, ttest: qsCampusTtest, clean: qsCampusClean, interpout: qsCampusOut },
+      base5: { ic: qsBase5IC, ttest: qsBase5Ttest, zpct: qsBase5Zpct, graph: qsBase5Graph, clean: qsBase5Clean, interpout: qsBase5Out },
+      auto: { ttest: qsAutoTtest, chi2: qsAutoChi, regmult: qsAutoRegM, zpct: qsAutoZpct, graph: qsAutoGraph, clean: qsAutoClean, interpout: qsAutoOut }
+    };
+    const fn = map[ds] && map[ds][tipo];
+    if (!fn) throw new Error("Sin examen para " + ds + " / " + tipo);
+    const built = fn();
+    const qs = ten(built.questions);
+    qs.forEach((qi, i) => { qi.id = qi.id || (ds + "-" + tipo + "-" + i); });
+    return { ds, tipo, etiqueta: built.etiqueta, questions: qs };
   }
 
-  function pickStataPair(preferTipo) {
+
+    function pickStataPair(preferTipo) {
     const tipos = STATA_TIPOS.map(t => t.id);
     const ordered = preferTipo ? [preferTipo, ...shuffle(tipos.filter(t => t !== preferTipo))] : shuffle(tipos);
     for (const tipo of ordered) {
@@ -1653,10 +2435,11 @@
     const D = DATASETS[pair.ds];
     const T = STATA_TIPOS.find(t => t.id === pair.tipo);
     const qs = built.questions;
-    const tot = qs.reduce((s, q) => s + (q.points || 1), 0);
+    const tot = Math.round(qs.reduce((s, q) => s + (q.points || 1), 0) * 100) / 100;
     document.getElementById("stata-title").textContent = `Examen con Stata — ${T.nombre}`;
-    document.getElementById("stata-meta").innerHTML = `<span class="tipo-pill">${T.nombre}</span> ${qs.length} preguntas · ${tot} puntos. Calcule en Stata; no se muestran las claves hasta calificar.`;
+    document.getElementById("stata-meta").innerHTML = `<span class="tipo-pill">${T.nombre}</span>${built.etiqueta ? ` · ${built.etiqueta}` : ""} · ${qs.length} preguntas · ${tot} puntos. Calcule en Stata; no se muestran las claves hasta calificar.`;
     const head = `<p><strong>Base de datos: ${D.label}</strong></p>
+      <p class="hint">${D.marco || ""}</p>
       <div class="banner-use">${D.use}<small>${D.nota} Esta página no tiene el archivo .dta: ábralo en su computadora. Si pide ver la base, ábrala en Stata.</small></div>
       <p class="hint">Formato de la profesora: «Pregunta N (X puntos)». Punto decimal. Hipótesis con μ o p y «=». Nunca «acepto H0». Interpretaciones con unidades y contexto.</p>`;
     const paste = `<div class="pregunta"><h3>Salida de Stata (opcional)</h3>
@@ -1886,6 +2669,7 @@
   window.__ADM = {
     BANK, TEMAS, STATA_TIPOS, DATASETS, FACTS, grade, pickExam, nums, state, loadState, KEY,
     pendingDominar, buildStataExam, pickStataPair, parseStataOutput, gradePasteInterp, nuevoStataExamen, renderStataExam,
+    auditStataExam, mixOk,
     get currentStata() { return currentStata; }
   };
   </script>
