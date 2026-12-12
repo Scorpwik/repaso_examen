@@ -574,16 +574,16 @@
   /* ===== T8 ===== */
   Q({ id:"t8-c1", topic:"t8", type:"calc", points:1,
     prompt:"Base auto: regress price mpg foreign. ¿Cuál es el coeficiente de mpg? 4 decimales, con signo.",
-    expected:{ numbers:[-294.1955], tol:0.0002 },
-    explain:"mpg = −294.1955 (p < 0.001). Por cada milla por galón adicional, el precio baja en promedio 294.1955 dólares, manteniendo foreign constante (este modelo ya incluye foreign; ver T9 para ceteris paribus)." });
+    expected:{ numbers:[-294.20], tol:0.01 },
+    explain:"mpg = −294.20 (p < 0.001). Por cada milla por galón adicional, el precio baja en promedio 294.20 dólares, manteniendo foreign constante (este modelo ya incluye foreign; ver T9 para ceteris paribus)." });
   Q({ id:"t8-c2", topic:"t8", type:"calc", points:1,
-    prompt:"Regresión simple de la base data 1 v.13: size = 800.98 + 0.00825·hhinc. Prediga size si hhinc = 40000 (hhinc es un valor de práctica para la fórmula, no un dato publicado de la base). 2 decimales.",
-    expected:{ numbers:[1130.98], tol:0.02 },
-    explain:"800.98 + 0.00825 × 40000 = 800.98 + 330 = 1130.98 (unidades de size del modelo)." });
+    prompt:"Modelo 1 de finaid_v13: FINAID = 6396.89 + 64.68·HSRANK. El valor esperado con HSRANK promedio (81.62) es, en dólares, con 2 decimales:",
+    expected:{ numbers:[11676.26], tol:0.02 },
+    explain:"6396.89 + 64.68 × 81.62 = 11,676.26 dólares (valor de referencia del curso)." });
   Q({ id:"t8-i1", topic:"t8", type:"interp", points:2,
-    prompt:"Interprete la pendiente de mpg sobre price en auto: −294.1955 (price en dólares, mpg en millas por galón). Plantilla de pendiente.",
+    prompt:"Interprete la pendiente de mpg sobre price en auto: −294.20 (price en dólares, mpg en millas por galón). Plantilla de pendiente.",
     keywords:[["mpg","milla"],["price","precio","dolar"],["disminu","baja","menos"],["294"],["promedio"]],
-    explain:"Por cada unidad adicional de mpg (1 milla por galón más), price disminuye en promedio 294.1955 dólares (en el modelo con foreign, manteniendo foreign constante)." });
+    explain:"Por cada unidad adicional de mpg (1 milla por galón más), price disminuye en promedio 294.20 dólares (en el modelo con foreign, manteniendo foreign constante)." });
   Q({ id:"t8-i2", topic:"t8", type:"interp", points:2,
     prompt:"En auto, R² = 0.2838 y n = 74. Interprete R² en contexto de price.",
     keywords:[["28.38","0.2838","28%"],["varianza","variacion"],["price","precio"],["mpg","foreign","modelo"]],
@@ -598,15 +598,15 @@
     explain:"regress price mpg. Predicción: display _b[_cons] + _b[mpg]*20  o  margins, at(mpg = 20)." });
   Q({ id:"t8-s1", topic:"t8", type:"stata", points:1,
     prompt:"¿Cuál es el intercepto (_cons) y el R²? Reporte ambos números.",
-    stata:`. regress price mpg foreign\n      Source |       SS           df       MS\n-------------+----------------------------------\n       Model |   157918960         2   78959480\n    Residual |   398331522        71  5608894.7\n-------------+----------------------------------\n       Total |   556250482        73\n\nprice | Coefficient   P>|t|\n  mpg |   -294.1955    0.000\nforeign|    1767.292    0.014\n_cons |    11905.42    0.000\nR-squared = 0.2838     N = 74`,
-    expected:{ numbers:[11905.42, 0.2838], tol:0.005 },
-    explain:"_cons = 11905.42 dólares (precio esperado si mpg = 0 y foreign = 0; mpg = 0 casi no tiene sentido, hay que ser cauto). R² = 0.2838, n = 74. foreign = 1767.292 (p = 0.014)." });
+    stata:`. regress price mpg foreign\nNumber of obs = 74\nprice | Coefficient   P>|t|\n  mpg |     -294.20    0.000\nforeign|    1767.29    0.014\n_cons |    11905.42    0.000\nR-squared = 0.2838`,
+    expected:{ numbers:[11905.42, 0.2838], tol:0.01 },
+    explain:"_cons = 11905.42 dólares (precio esperado si mpg = 0 y foreign = 0; mpg = 0 casi no tiene sentido, hay que ser cauto). R² = 0.2838, n = 74. foreign = 1767.29 (p = 0.014)." });
 
   /* ===== T9 ===== */
   Q({ id:"t9-c1", topic:"t9", type:"calc", points:1,
     prompt:"FINAID: R² modelo 1 = 0.0538; R² modelo 2 = 0.7646. Calcule ΔR² con 4 decimales.",
     expected:{ numbers:[0.7108], tol:0.00005 },
-    explain:"ΔR² = 0.7646 − 0.0538 = 0.7108. El modelo 2 explica 71.08 puntos porcentuales más de la varianza de FINAID." });
+    explain:"ΔR² = 0.7646 − 0.0538 = 0.7108. El modelo 2 explica 71.08 puntos porcentuales más de la varianza de FINAID. Root MSE pasa de 5,272.98 a 2,686.57." });
   Q({ id:"t9-c2", topic:"t9", type:"calc", points:1,
     prompt:"Modelo 2 FINAID: predicción para un hombre con HSRANK 21 y PARENT 8363. El valor de referencia del curso es un número en dólares (2 decimales, puede usar coma de miles).",
     expected:{ numbers:[7124.91], tol:0.5 },
@@ -629,10 +629,10 @@
     explain:"regress FINAID HSRANK PARENT i.sexo  o  regress FINAID HSRANK PARENT ib1.sexo. i.var reemplaza a xi:." });
   Q({ id:"t9-s1", topic:"t9", type:"stata", points:2,
     prompt:"Data 1 v.13, modelo múltiple de size. ¿Cuál es R²? Interprete el coeficiente de owner (366.12) con ceteris paribus.",
-    stata:`. regress size hhinc hhsize east owner\nsize = 550.58 + 0.0046358 hhinc + 83.56 hhsize − 106.62 east + 366.12 owner\nR-squared = 0.4434     N = 5407`,
+    stata:`. regress size hhinc hhsize east owner\nsize = 550.58 + 0.0046358 hhinc + 83.56 hhsize − 106.63 east + 366.12 owner\nR-squared = 0.4434     N = 5407     Root MSE = 343.44`,
     expected:{ numbers:[0.4434, 366.12], tol:0.0002 },
     keywords:[["owner","propiet"],["366"],["size","tamano"],["manteniendo","constante"]],
-    explain:"R² = 0.4434 (n = 5407). Comparado con no owner, owner tiene en promedio 366.12 unidades más de size, manteniendo hhinc, hhsize y east constantes. east: −106.62 (este vs. no este). El simple era size = 800.98 + 0.00825·hhinc (R² 0.2299); ΔR² = 0.2135." });
+    explain:"R² = 0.4434 (n = 5407 de 5411 observaciones). Comparado con no owner, owner tiene en promedio 366.12 pies² más de size, manteniendo hhinc, hhsize y east constantes. east: −106.63. Root MSE = 343.44; MS residual = 117948.68. El simple era size = 800.98 + 0.0082545·hhinc (R² 0.2299)." });
 
   /* ===== T10 ===== */
   Q({ id:"t10-c1", topic:"t10", type:"calc", points:1,
